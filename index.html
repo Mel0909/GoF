@@ -1,0 +1,2359 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Catálogo de Padrões GoF</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0B2036;
+    --bg-deep: #071726;
+    --panel: #10304C;
+    --panel-2: #0D2740;
+    --line: #D9EEF8;
+    --line-dim: #6F93AC;
+    --grid-line: rgba(217,238,248,0.055);
+    --grid-line-major: rgba(217,238,248,0.10);
+    --amber: #E8A33D;
+    --amber-dim: rgba(232,163,61,0.14);
+    --red: #E2604A;
+    --red-dim: rgba(226,96,74,0.14);
+    --mono: 'JetBrains Mono', ui-monospace, monospace;
+    --display: 'Space Grotesk', sans-serif;
+    --body: 'Inter', sans-serif;
+  }
+
+  *{ box-sizing:border-box; }
+
+  html{ scroll-behavior:smooth; }
+
+  body{
+    margin:0;
+    min-height:100vh;
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(var(--grid-line-major) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line-major) 1px, transparent 1px);
+    background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px;
+    color: var(--line);
+    font-family: var(--body);
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* sheet frame — drafting sheet border */
+  .sheet-frame{
+    position:fixed; inset:14px; border:1px solid rgba(217,238,248,0.16);
+    pointer-events:none; z-index:0;
+  }
+  .sheet-frame::before, .sheet-frame::after,
+  .sheet-frame span::before, .sheet-frame span::after{
+    content:''; position:absolute; width:16px; height:16px;
+    border-color: var(--line-dim); border-style:solid; opacity:.7;
+  }
+  .sheet-frame::before{ top:-1px; left:-1px; border-width:2px 0 0 2px; }
+  .sheet-frame::after{ bottom:-1px; right:-1px; border-width:0 2px 2px 0; }
+
+  .side-label{
+    position:fixed; left:22px; top:50%; transform-origin:left center;
+    transform: translateY(-50%) rotate(-90deg) translateX(-50%);
+    font-family:var(--mono); font-size:.68rem; letter-spacing:.18em;
+    text-transform:uppercase; color:var(--line-dim); z-index:0;
+    white-space:nowrap;
+  }
+  @media (max-width:720px){ .side-label{ display:none; } }
+
+  .container{
+    max-width: 980px; margin:0 auto; padding: 64px 28px 90px;
+    position:relative; z-index:1;
+  }
+  @media (max-width:720px){ .container{ padding: 44px 18px 70px; } }
+
+  .eyebrow{
+    font-family:var(--mono); text-transform:uppercase; letter-spacing:.14em;
+    font-size:.72rem; color:var(--line-dim);
+  }
+
+  /* ---------- title block ---------- */
+  .titleblock{
+    display:grid; grid-template-columns: 1fr auto; gap:18px 32px;
+    border:1px solid rgba(217,238,248,0.18); border-radius:2px;
+    padding:22px 24px; margin-bottom:44px; background:var(--panel-2);
+  }
+  @media (max-width:640px){ .titleblock{ grid-template-columns:1fr; } }
+  .titleblock h1{
+    font-family:var(--display); font-weight:700; font-size:clamp(1.6rem,4vw,2.3rem);
+    margin:6px 0 4px; letter-spacing:-.01em;
+  }
+  .titleblock p{ margin:0; color:var(--line-dim); font-size:.95rem; max-width:46ch; }
+  .tb-meta{
+    display:flex; flex-direction:column; gap:6px; justify-content:center;
+    font-family:var(--mono); font-size:.72rem; color:var(--line-dim);
+    border-left:1px dashed rgba(217,238,248,0.2); padding-left:24px;
+  }
+  @media (max-width:640px){ .tb-meta{ border-left:none; border-top:1px dashed rgba(217,238,248,0.2); padding-left:0; padding-top:14px; } }
+  .tb-meta div span{ color:var(--line); }
+
+  /* ---------- category panels ---------- */
+  .category{ margin-bottom:56px; }
+  .category-head{ margin-bottom:22px; }
+  .category-head h2{
+    font-family:var(--display); font-size:1.35rem; margin:6px 0 6px; font-weight:600;
+  }
+  .category-head p{ margin:0; color:var(--line-dim); font-size:.9rem; max-width:56ch; }
+
+  .bus{
+    border-top:2px solid var(--line-dim);
+    display:flex; flex-wrap:wrap; gap:22px 18px;
+    padding-top:30px; position:relative;
+    transform: scaleX(1); transform-origin:left;
+  }
+  .bus.animate-in{ animation: draw .6s ease-out; }
+  @keyframes draw{ from{ transform: scaleX(0); } to{ transform: scaleX(1); } }
+  @media (prefers-reduced-motion: reduce){ .bus.animate-in{ animation:none; } }
+
+  .node{
+    position:relative; width: 190px; flex: 0 0 auto;
+  }
+  .node::before{
+    content:''; position:absolute; top:-30px; left:24px; width:2px; height:30px;
+    background:var(--line-dim);
+  }
+  .node::after{
+    content:''; position:absolute; top:-33px; left:20px; width:6px; height:6px;
+    border-radius:50%; background:var(--bg); border:2px solid var(--amber);
+  }
+
+  .node-btn{
+    all:unset; display:block; width:100%; cursor:pointer;
+    background:var(--panel); border:1px solid rgba(217,238,248,0.18);
+    border-radius:2px; padding:14px 16px 16px; position:relative;
+    transition: border-color .15s ease, background .15s ease, transform .12s ease;
+  }
+  .node-btn:hover, .node-btn:focus-visible{
+    border-color: var(--amber); background: var(--panel-2); transform: translateY(-2px);
+  }
+  .node-btn:focus-visible{ outline:2px solid var(--amber); outline-offset:2px; }
+  .node-title{ font-family:var(--display); font-weight:600; font-size:1.02rem; display:block; }
+  .node-sub{ font-family:var(--mono); font-size:.68rem; color:var(--line-dim); display:block; margin-top:4px; }
+
+  .drafted{ position:relative; }
+  .drafted::before, .drafted::after{
+    content:''; position:absolute; width:10px; height:10px;
+    border-color:var(--line-dim); border-style:solid; opacity:.55;
+  }
+  .drafted::before{ top:-1px; left:-1px; border-width:1.5px 0 0 1.5px; }
+  .drafted::after{ bottom:-1px; right:-1px; border-width:0 1.5px 1.5px 0; }
+
+  /* ---------- pattern detail ---------- */
+  .back-link{
+    all:unset; cursor:pointer; display:inline-flex; align-items:center; gap:8px;
+    font-family:var(--mono); font-size:.78rem; color:var(--line-dim);
+    text-transform:uppercase; letter-spacing:.08em; margin-bottom:28px;
+    transition: color .15s ease;
+  }
+  .back-link:hover{ color:var(--amber); }
+
+  .detail-head{
+    border:1px solid rgba(217,238,248,0.18); padding:26px 26px 22px; margin-bottom:36px;
+    background:var(--panel-2); border-radius:2px;
+  }
+  .detail-head .eyebrow{ margin-bottom:8px; display:block; }
+  .detail-head h1{
+    font-family:var(--display); font-size:clamp(1.7rem,4.4vw,2.5rem);
+    margin:0 0 6px; font-weight:700; letter-spacing:-.01em;
+  }
+  .detail-head .en-name{ font-family:var(--mono); color:var(--line-dim); font-size:.85rem; }
+  .detail-head .def{ margin:18px 0 0; font-size:1.02rem; max-width:70ch; }
+
+  section.block{ margin-bottom:44px; }
+  section.block h3{
+    font-family:var(--mono); text-transform:uppercase; letter-spacing:.1em;
+    font-size:.82rem; color:var(--amber); margin:0 0 16px;
+    display:flex; align-items:center; gap:10px;
+  }
+  section.block h3::after{ content:''; flex:1; height:1px; background:rgba(217,238,248,0.15); }
+
+  pre{
+    background:var(--bg-deep); border:1px solid rgba(217,238,248,0.14);
+    border-radius:2px; padding:18px 20px; overflow-x:auto; margin:0;
+  }
+  code{
+    font-family:var(--mono); font-size:.82rem; line-height:1.65; color:#CFEAE0;
+    white-space:pre;
+  }
+  .example-label{
+    font-family:var(--mono); font-size:.76rem; color:var(--line-dim);
+    text-transform:uppercase; letter-spacing:.06em; margin:0 0 8px;
+  }
+
+  /* ---------- games section (home) ---------- */
+  .games-section{
+    margin-top:12px; padding-top:36px; border-top:1px dashed rgba(217,238,248,0.18);
+  }
+  .games-grid{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-top:22px;
+  }
+  @media (max-width:820px){ .games-grid{ grid-template-columns:1fr; } }
+  .game-card{
+    all:unset; cursor:pointer; display:flex; flex-direction:column; gap:8px;
+    background:var(--panel); border:1px solid rgba(217,238,248,0.18); border-radius:2px;
+    padding:20px; transition:border-color .15s ease, transform .12s ease, background .15s ease;
+  }
+  .game-card:hover, .game-card:focus-visible{
+    border-color:var(--amber); background:var(--panel-2); transform:translateY(-2px);
+  }
+  .game-card:focus-visible{ outline:2px solid var(--amber); outline-offset:2px; }
+  .game-desc{ color:var(--line-dim); font-size:.82rem; line-height:1.5; margin-top:2px; }
+
+  /* ---------- game play UI ---------- */
+  .game-meta{
+    display:flex; justify-content:space-between; font-family:var(--mono);
+    font-size:.78rem; color:var(--line-dim); margin-bottom:24px; flex-wrap:wrap; gap:8px;
+  }
+  .code-options{ display:flex; flex-direction:column; gap:14px; margin-top:16px; }
+  .code-option{
+    all:unset; cursor:pointer; display:flex; gap:12px; align-items:flex-start;
+    border:1px solid rgba(217,238,248,0.22); border-radius:2px; padding:14px;
+    background:var(--panel); transition:border-color .15s ease;
+  }
+  .code-option:hover:not(.locked){ border-color:var(--amber); }
+  .code-option pre{ flex:1; margin:0; }
+  .code-option-mark{
+    font-family:var(--mono); font-weight:600; color:var(--line-dim);
+    flex:0 0 20px; padding-top:2px;
+  }
+  .code-option.is-correct{ border-color:var(--amber); }
+  .code-option.is-wrong{ border-color:var(--red); }
+  .code-option.locked{ cursor:default; }
+  .code-option.dimmed{ opacity:.55; }
+  .next-btn{
+    all:unset; cursor:pointer; display:inline-flex; align-items:center; gap:8px;
+    margin-top:20px; padding:10px 18px; border:1px solid var(--amber); color:var(--amber);
+    font-family:var(--mono); font-size:.8rem; border-radius:2px; text-transform:uppercase;
+    letter-spacing:.06em; transition:background .15s ease;
+  }
+  .next-btn:hover{ background:var(--amber-dim); }
+
+  /* participants flow */
+  .flow{ display:flex; flex-wrap:wrap; align-items:stretch; gap:0; }
+  .flow-node{
+    background:var(--panel); border:1px solid rgba(217,238,248,0.18);
+    border-radius:2px; padding:16px 18px; min-width:190px; flex:1 1 190px;
+  }
+  .flow-node .role{ font-family:var(--mono); font-size:.68rem; text-transform:uppercase; letter-spacing:.08em; color:var(--amber); display:block; margin-bottom:6px; }
+  .flow-node .name{ font-family:var(--display); font-weight:600; font-size:.98rem; display:block; }
+  .flow-node .note{ color:var(--line-dim); font-size:.82rem; margin-top:6px; display:block; }
+  .flow-connector{
+    display:flex; align-items:center; justify-content:center; flex:0 0 56px;
+    font-family:var(--mono); font-size:.66rem; color:var(--line-dim); text-align:center;
+    padding:0 4px; position:relative; min-height:40px;
+  }
+  @media (max-width:720px){
+    .flow{ flex-direction:column; }
+    .flow-connector{ flex-direction:row; min-height:unset; padding:6px 0; }
+  }
+  .flow-stack{ display:flex; flex-direction:column; gap:12px; }
+
+  /* quiz */
+  .question{
+    border:1px solid rgba(217,238,248,0.18); border-radius:2px;
+    padding:20px 22px 22px; margin-bottom:20px; background:var(--panel);
+  }
+  .question .qtext{ font-size:.98rem; margin:0 0 16px; font-weight:500; }
+  .options{ display:flex; flex-direction:column; gap:10px; }
+  .option{
+    all:unset; cursor:pointer; display:flex; align-items:center; gap:10px;
+    border:1px solid rgba(217,238,248,0.22); border-radius:2px;
+    padding:11px 14px; font-size:.9rem; font-family:var(--body);
+    transition: border-color .15s ease, background .15s ease;
+  }
+  .option:hover:not(.locked){ border-color: var(--amber); }
+  .option .mark{ font-family:var(--mono); font-size:.85rem; width:16px; flex:0 0 16px; color:var(--line-dim); }
+  .option.is-correct{ border-color: var(--amber); background: var(--amber-dim); }
+  .option.is-correct .mark{ color: var(--amber); }
+  .option.is-wrong{ border-color: var(--red); background: var(--red-dim); }
+  .option.is-wrong .mark{ color: var(--red); }
+  .option.locked{ cursor:default; }
+  .option.dimmed{ opacity:.5; }
+  .qnote{
+    margin:14px 0 0; padding:12px 14px; border-left:2px solid var(--line-dim);
+    font-size:.85rem; color:var(--line-dim); display:none;
+  }
+  .qnote.show{ display:block; }
+  .qstatus{ font-family:var(--mono); font-size:.72rem; letter-spacing:.06em; margin-top:2px; display:none; }
+  .qstatus.show{ display:block; }
+  .qstatus.correct{ color:var(--amber); }
+  .qstatus.wrong{ color:var(--red); }
+
+  a.reset-link{
+    color:var(--line-dim); font-family:var(--mono); font-size:.72rem; cursor:pointer;
+    text-decoration:underline; text-underline-offset:3px;
+  }
+
+  footer{
+    margin-top:60px; padding-top:24px; border-top:1px dashed rgba(217,238,248,0.18);
+    font-family:var(--mono); font-size:.7rem; color:var(--line-dim);
+    display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;
+  }
+</style>
+</head>
+<body>
+
+<div class="sheet-frame"><span></span></div>
+<div class="side-label">PADRÕES DE PROJETO · GoF 1995 · CATÁLOGO</div>
+
+<div class="container" id="app"></div>
+
+<script>
+/* ---------------------------------------------------------------
+   CONTEÚDO
+--------------------------------------------------------------- */
+const CATEGORIES = [
+  { id:'criacional', name:'Criacional', desc:'Como os objetos são criados, escondendo a lógica de instanciação do código que os utiliza.', patterns:['singleton','factory-method','prototype'] },
+  { id:'estrutural', name:'Estrutural', desc:'Como classes e objetos se compõem para formar estruturas maiores.', patterns:['adapter'] },
+  { id:'comportamental', name:'Comportamental', desc:'Como os objetos interagem entre si e distribuem responsabilidades.', patterns:['strategy','state'] },
+  { id:'arquitetural', name:'Arquitetural', desc:'Não é uma categoria do GoF — organiza a estrutura de uma aplicação inteira, e costuma ser construída combinando vários padrões GoF por dentro.', patterns:['mvc'] },
+];
+
+function esc(s){
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+const PATTERNS = {
+
+  'strategy': {
+    name:'Estratégia', nameEn:'Strategy', categoryId:'comportamental',
+    shortDef:'Define uma família de algoritmos intercambiáveis, encapsulando cada um em uma classe própria, para que o comportamento de um objeto possa variar sem alterar quem o utiliza.',
+    example:
+`interface EstrategiaMovimento {
+    void mover();
+}
+
+class MovimentoVoando implements EstrategiaMovimento {
+    public void mover() {
+        System.out.println("Voando pelos ares");
+    }
+}
+
+class Personagem {
+    private EstrategiaMovimento estrategia;
+
+    Personagem(EstrategiaMovimento estrategia) {
+        this.estrategia = estrategia;
+    }
+
+    void setEstrategia(EstrategiaMovimento nova) {
+        this.estrategia = nova;
+    }
+
+    void mover() {
+        estrategia.mover(); // delega, sem saber os detalhes
+    }
+}
+
+// uso
+Personagem pato = new Personagem(new MovimentoAndando());
+pato.mover();                        // "Andando devagar pelo chão"
+pato.setEstrategia(new MovimentoVoando());
+pato.mover();                        // "Voando pelos ares" — trocado em runtime`,
+    flow:{
+      nodes:[
+        { role:'Contexto', name:'Personagem', note:'mantém uma referência à estratégia e delega a chamada' },
+        { role:'Estratégia', name:'EstrategiaMovimento (interface)', note:'define o contrato comum dos algoritmos' },
+        { role:'Estratégias concretas', name:'MovimentoAndando, MovimentoVoando, MovimentoNadando', note:'cada uma implementa um algoritmo diferente' },
+      ],
+      connectors:['usa','implementada por']
+    },
+    questions:[
+      {
+        q:'Assinale a alternativa que apresenta os participantes do padrão Estratégia (Strategy(315)) do GoF (1995):',
+        options:['Coordenador e Trabalhador','Planejador e Executor','Classe principal e Plugin','Contexto e Estratégia'],
+        correct:3
+      },
+      {
+        q:'"Embora o padrão Estratégia (Strategy(315)) ajude na organização do código, ele não permite a troca da estratégia utilizada em tempo de execução, somente em tempo de compilação." A afirmação acima está:',
+        options:['Correta','Incorreta'],
+        correct:1,
+        note:'A troca de estratégia acontece através de um método comum (como setEstrategia()), que pode ser chamado a qualquer momento durante a execução — não é preciso recompilar nada.'
+      }
+    ]
+  },
+
+  'adapter': {
+    name:'Adaptador', nameEn:'Adapter', categoryId:'estrutural',
+    shortDef:'Converte a interface de uma classe existente em outra que o cliente espera, permitindo que classes com interfaces incompatíveis trabalhem juntas sem modificar nenhuma delas.',
+    examples:[
+      {
+        label:'Alterando o nome do método',
+        code:
+`interface PlayerDeAudio {
+    void tocar(String arquivo);
+}
+
+class ReprodutorVideoAvancado {              // classe existente, incompatível
+    void iniciarReproducaoVideo(String caminho) {
+        System.out.println("Reproduzindo vídeo: " + caminho);
+    }
+}
+
+class AdaptadorVideo implements PlayerDeAudio {
+    private ReprodutorVideoAvancado reprodutorVideo;
+
+    AdaptadorVideo(ReprodutorVideoAvancado reprodutorVideo) {
+        this.reprodutorVideo = reprodutorVideo;
+    }
+
+    public void tocar(String arquivo) {
+        reprodutorVideo.iniciarReproducaoVideo(arquivo); // traduz a chamada
+    }
+}
+
+// uso
+PlayerDeAudio player = new AdaptadorVideo(new ReprodutorVideoAvancado());
+player.tocar("filme.mp4");   // "Reproduzindo vídeo: filme.mp4"`
+      },
+      {
+        label:'Alterando o número de parâmetros',
+        code:
+`interface PlayerDeAudio {
+    void tocar(String arquivo);
+}
+
+// Classe de terceiros — não pode ser modificada
+class ReprodutorAvancado {
+    void reproduzir(String arquivo, int volume, boolean loop) {
+        System.out.println("Reproduzindo " + arquivo
+            + " | volume=" + volume + " | loop=" + loop);
+    }
+}
+
+class AdaptadorReprodutorAvancado implements PlayerDeAudio {
+    private ReprodutorAvancado reprodutor;
+
+    AdaptadorReprodutorAvancado(ReprodutorAvancado reprodutor) {
+        this.reprodutor = reprodutor;
+    }
+
+    public void tocar(String arquivo) {
+        // preenche os parâmetros extras com valores padrão
+        int volumePadrao = 50;
+        boolean loopPadrao = false;
+        reprodutor.reproduzir(arquivo, volumePadrao, loopPadrao);
+    }
+}
+
+// uso
+ReprodutorAvancado avancado = new ReprodutorAvancado();
+PlayerDeAudio player = new AdaptadorReprodutorAvancado(avancado);
+
+player.tocar("musica.mp3");
+// Saída: Reproduzindo musica.mp3 | volume=50 | loop=false`
+      },
+      {
+        label:'Invertendo a ordem dos argumentos',
+        code:
+`interface Desenhavel {
+    void desenharPonto(int x, int y);
+}
+
+// Classe de terceiros — ordem de argumentos invertida
+class MotorGraficoExterno {
+    void plotar(int y, int x) {
+        System.out.println("Plotando em (linha=" + y + ", coluna=" + x + ")");
+    }
+}
+
+class AdaptadorMotorGrafico implements Desenhavel {
+    private MotorGraficoExterno motor;
+
+    AdaptadorMotorGrafico(MotorGraficoExterno motor) {
+        this.motor = motor;
+    }
+
+    public void desenharPonto(int x, int y) {
+        // inverte a ordem ao chamar o método real
+        motor.plotar(y, x);
+    }
+}
+
+// uso
+MotorGraficoExterno motor = new MotorGraficoExterno();
+Desenhavel desenho = new AdaptadorMotorGrafico(motor);
+
+desenho.desenharPonto(10, 20);
+// Sistema pensa: x=10, y=20
+// Saída real: Plotando em (linha=20, coluna=10)`
+      }
+    ],
+    flow:{
+      nodes:[
+        { role:'Cliente', name:'Sistema', note:'espera trabalhar com a interface Target' },
+        { role:'Alvo (Target)', name:'PlayerDeAudio (interface)', note:'interface que o cliente conhece e usa' },
+        { role:'Adaptador', name:'AdaptadorVideo', note:'implementa o Target e traduz as chamadas' },
+        { role:'Adaptado (Adaptee)', name:'ReprodutorVideoAvancado', note:'classe existente, com interface incompatível' },
+      ],
+      connectors:['chama','implementa','encapsula']
+    },
+    questions:[
+      {
+        q:'Selecione a opção que não contém um participante do Padrão Adaptador (Adapter):',
+        options:['Cliente (Client)','Conector (Connector)','Adaptador (Adapter)','Adaptado (Adaptee)'],
+        correct:1
+      },
+      {
+        q:'Qual destes não é um caso de uso do padrão Adaptador (Adapter):',
+        options:['Alterar a estratégia de implementação de um método','Alterar o número de parâmetros de um método','Alterar o nome de um método','Alterar a ordem dos argumentos de um método'],
+        correct:0,
+        note:'Mudar a implementação interna de um método é papel do padrão Strategy — o Adapter nunca reimplementa a lógica, só adapta a "casca" da chamada (nome, parâmetros, ordem).'
+      },
+      {
+        q:'"O padrão Adaptador (Adapter) pode ser implementado de duas maneiras diferentes quanto ao relacionamento entre o adaptador e o adaptado: por composição ou por herança." A afirmação acima está:',
+        options:['Correta','Incorreta'],
+        correct:0,
+        note:'Adapter de objeto (composição) guarda uma referência ao Adaptee; Adapter de classe (herança) herda dele diretamente — essa segunda variante exige herança múltipla.'
+      }
+    ]
+  },
+
+  'singleton': {
+    name:'Singleton', nameEn:'Singleton', categoryId:'criacional',
+    shortDef:'Garante que uma classe tenha apenas uma única instância em todo o programa e fornece um ponto de acesso global a ela.',
+    example:
+`class ConfiguracaoSistema {
+    private static ConfiguracaoSistema instancia;
+    private String tema;
+
+    private ConfiguracaoSistema() {        // construtor privado
+        tema = "claro";
+    }
+
+    public static ConfiguracaoSistema getInstancia() {
+        if (instancia == null) {
+            instancia = new ConfiguracaoSistema();
+        }
+        return instancia;
+    }
+
+    public String getTema() { return tema; }
+    public void setTema(String tema) { this.tema = tema; }
+}
+
+// uso
+ConfiguracaoSistema c1 = ConfiguracaoSistema.getInstancia();
+ConfiguracaoSistema c2 = ConfiguracaoSistema.getInstancia();
+c1.setTema("escuro");
+System.out.println(c2.getTema());   // "escuro" — c1 e c2 são o mesmo objeto`,
+    flow:{
+      noFlow:true,
+      nodes:[
+        { role:'Atributo estático', name:'private static instancia', note:'guarda a única instância, compartilhada por toda a classe' },
+        { role:'Construtor privado', name:'private ConfiguracaoSistema()', note:'impede que código externo crie instâncias com new' },
+        { role:'Método estático', name:'getInstancia()', note:'cria a instância na primeira chamada e devolve sempre a mesma depois' },
+      ]
+    },
+    questions:[
+      {
+        q:'"Ao utilizar a estratégia de Instanciação Tardia (Lazy Instantiation) poupamos o uso de recursos computacionais (processamento e memória) deixando de instanciar um objeto e utilizando somente sua interface." A afirmação acima está:',
+        options:['Correta','Incorreta'],
+        correct:1,
+        note:'A instanciação é adiada, não eliminada. Quando o objeto é finalmente necessário, ele é criado por completo — não existe uma forma de "usar só a interface" sem uma instância real por trás.'
+      },
+      {
+        q:'Qual destes elementos não faz parte da implementação do padrão Singleton em Java:',
+        options:['Construtor privado','Variável de classe (atributo estático) para guardar a instância','Variável global para acesso em subclasse','Método getInstance()'],
+        correct:2,
+        note:'O Singleton usa um atributo estático privado (encapsulado dentro da classe), não uma variável global — e o padrão não trata de acesso por subclasses.'
+      }
+    ]
+  },
+
+  'factory-method': {
+    name:'Método Fábrica', nameEn:'Factory Method', categoryId:'criacional',
+    shortDef:'Define um método para criar objetos, mas deixa que as subclasses decidam qual classe concreta instanciar, adiando essa decisão para elas.',
+    example:
+`interface Transporte {
+    void entregar();
+}
+
+class Caminhao implements Transporte {
+    public void entregar() { System.out.println("Entregando por terra"); }
+}
+
+class Navio implements Transporte {
+    public void entregar() { System.out.println("Entregando por mar"); }
+}
+
+abstract class Logistica {
+    abstract Transporte criarTransporte();      // factory method
+
+    void processarPedido() {
+        Transporte t = criarTransporte();       // delega a criação
+        t.entregar();
+    }
+}
+
+class LogisticaTerrestre extends Logistica {
+    Transporte criarTransporte() { return new Caminhao(); }
+}
+
+class LogisticaMaritima extends Logistica {
+    Transporte criarTransporte() { return new Navio(); }
+}
+
+// uso
+new LogisticaTerrestre().processarPedido();  // "Entregando por terra"
+new LogisticaMaritima().processarPedido();   // "Entregando por mar"`,
+    flow:{
+      nodes:[
+        { role:'Criador', name:'Logistica (abstrata)', note:'declara o factory method criarTransporte()' },
+        { role:'Criador concreto', name:'LogisticaTerrestre, LogisticaMaritima', note:'implementa o factory method' },
+        { role:'Produto concreto', name:'Caminhao, Navio', note:'objeto retornado pelo factory method' },
+        { role:'Produto', name:'Transporte (interface)', note:'contrato comum a todo produto concreto' },
+      ],
+      connectors:['estendida por','cria','implementa']
+    },
+    questions:[
+      {
+        q:'O padrão Método Fábrica (Factory Method): I) Remove da classe cliente o conhecimento sobre subclasses específicas de produtos. II) Permite que o programa seja estendido em tempo de execução. III) É utilizado para controlar o número de instâncias existentes em um momento do programa. Estão corretas as afirmações:',
+        options:['Somente I e II','Somente I e III','Somente II e III','I, II e III'],
+        correct:0,
+        note:'I é verdadeira: o cliente só conhece a interface do produto. II é verdadeira por polimorfismo: qual criarTransporte() executa só é decidido em tempo de execução, conforme o objeto concreto usado. III descreve o Singleton, não o Factory Method.'
+      }
+    ]
+  },
+
+  'prototype': {
+    name:'Protótipo', nameEn:'Prototype', categoryId:'criacional',
+    shortDef:'Cria novos objetos copiando (clonando) um protótipo já existente, em vez de construí-los do zero — útil quando a criação original é cara ou complexa.',
+    example:
+`interface Clonavel {
+    Fantasma clonar();
+}
+
+class Fantasma implements Clonavel {
+    String cor;
+    int velocidade;
+
+    Fantasma(String cor, int velocidade) {
+        this.cor = cor;
+        this.velocidade = velocidade;
+        System.out.println("Fantasma criado do zero");
+    }
+
+    private Fantasma(Fantasma original) {
+        this.cor = original.cor;
+        this.velocidade = original.velocidade;
+    }
+
+    public Fantasma clonar() {
+        return new Fantasma(this);       // cópia rápida, sem recalcular nada
+    }
+}
+
+// uso
+Fantasma prototipo = new Fantasma("vermelho", 5);   // "Fantasma criado do zero"
+Fantasma f1 = prototipo.clonar();                    // sem imprimir nada — cópia
+Fantasma f2 = prototipo.clonar();`,
+    flow:{
+      nodes:[
+        { role:'Cliente', name:'código que precisa de um objeto novo', note:'pede ao protótipo que se clone, sem conhecer sua classe concreta' },
+        { role:'Protótipo', name:'Clonavel (interface)', note:'declara o método clonar()' },
+        { role:'Protótipo concreto', name:'Fantasma', note:'implementa clonar(), copiando seus próprios atributos' },
+      ],
+      connectors:['solicita clone()','implementada por']
+    },
+    questions:[
+      {
+        q:'"Para a construção de um código eficiente e conciso o padrão Fábrica Abstrata (Abstract Factory) é muitas vezes combinado com outros padrões de projeto como o Singleton e o Protótipo (Prototype)." A afirmação acima está:',
+        options:['Correta','Incorreta'],
+        correct:0,
+        note:'Fábricas concretas costumam existir em instância única (por isso combinam com Singleton) e podem criar produtos clonando protótipos configuráveis em vez de usar "new" fixo (por isso combinam com Prototype).'
+      },
+      {
+        q:'"Uma característica importante do padrão Protótipo (Prototype) é a inclusão do método clone() no código das classes que serão criadas por prototipação." A afirmação acima está:',
+        options:['Correta','Incorreta'],
+        correct:0,
+        note:'Só a própria classe conhece os detalhes internos necessários para se copiar corretamente — por isso cada classe concreta implementa seu próprio método de clonagem.'
+      }
+    ]
+  },
+
+  'state': {
+    name:'Estado', nameEn:'State', categoryId:'comportamental',
+    shortDef:'Permite que um objeto altere seu comportamento quando seu estado interno muda, dando a impressão de que ele mudou de classe.',
+    example:
+`interface EstadoPlayer {
+    void play(Player player);
+    void pause(Player player);
+}
+
+class EstadoParado implements EstadoPlayer {
+    public void play(Player player) {
+        System.out.println("Começando a tocar");
+        player.setEstado(new EstadoTocando());
+    }
+    public void pause(Player player) {
+        System.out.println("Não dá pra pausar, está parado");
+    }
+}
+
+class EstadoTocando implements EstadoPlayer {
+    public void play(Player player) {
+        System.out.println("Já está tocando!");
+    }
+    public void pause(Player player) {
+        System.out.println("Pausando");
+        player.setEstado(new EstadoPausado());
+    }
+}
+
+class EstadoPausado implements EstadoPlayer {
+    public void play(Player player) {
+        System.out.println("Retomando a música");
+        player.setEstado(new EstadoTocando());
+    }
+    public void pause(Player player) {
+        System.out.println("Já está pausado!");
+    }
+}
+
+class Player {
+    private EstadoPlayer estadoAtual = new EstadoParado();
+    void setEstado(EstadoPlayer novo) { estadoAtual = novo; }
+    void play() { estadoAtual.play(this); }
+    void pause() { estadoAtual.pause(this); }
+}
+
+// uso
+Player player = new Player();
+player.play();    // "Começando a tocar"
+player.pause();   // "Pausando"
+player.play();    // "Retomando a música"`,
+    flow:{
+      nodes:[
+        { role:'Contexto', name:'Player', note:'mantém referência ao estado atual e delega o comportamento' },
+        { role:'Estado', name:'EstadoPlayer (interface)', note:'define os métodos que todo estado deve implementar' },
+        { role:'Estados concretos', name:'EstadoParado, EstadoTocando, EstadoPausado', note:'cada um implementa o comportamento e decide a próxima transição' },
+      ],
+      connectors:['delega para','implementada por']
+    },
+    questions:[
+      {
+        q:'Qual destes não é um participante do padrão Estado (State):',
+        options:['Contexto','Estado abstrato','Estado privado','Estados concretos'],
+        correct:2
+      },
+      {
+        q:'No padrão Estado (State), a mudança de estado do contexto pode ser solicitada:',
+        options:['Pelo estado atual do contexto','Por um elemento externo ao contexto','Por ambos','n.d.a.'],
+        correct:2,
+        note:'A transição pode ser decidida pelo próprio estado (mais comum) ou forçada de fora por um controlador externo — o padrão não restringe quem chama a troca de estado.'
+      }
+    ]
+  },
+
+  'mvc': {
+    name:'Model-View-Controller', nameEn:'MVC', categoryId:'arquitetural',
+    shortDef:'Separa uma aplicação em três camadas com responsabilidades distintas — dados e regras de negócio (Model), apresentação (View) e coordenação do fluxo (Controller) — para que cada uma possa mudar de forma independente. Não é um padrão do GoF: é um padrão arquitetural, de nível mais alto, frequentemente construído combinando vários padrões GoF por dentro (Observer entre Model e View, Factory Method na escolha da View, etc.).',
+    example:
+`class Usuario {
+    private String nome;
+
+    void setNome(String nome) {
+        if (nome.isEmpty()) {
+            throw new IllegalArgumentException("Nome não pode ser vazio");
+        }
+        this.nome = nome;
+    }
+
+    String getNome() { return nome; }
+}
+
+class UsuarioRepositorio {
+    void salvar(Usuario usuario) {
+        System.out.println("Salvando no banco: " + usuario.getNome());
+    }
+}
+
+class TelaCadastroView {
+    void exibirSucesso(String nome) {
+        System.out.println("Usuário " + nome + " cadastrado com sucesso!");
+    }
+    void exibirErro(String mensagem) {
+        System.out.println("Erro: " + mensagem);
+    }
+}
+
+class UsuarioController {
+    private UsuarioRepositorio repositorio = new UsuarioRepositorio();
+    private TelaCadastroView view = new TelaCadastroView();
+
+    void cadastrarUsuario(String nomeDigitado) {
+        try {
+            Usuario usuario = new Usuario();
+            usuario.setNome(nomeDigitado);          // Model valida
+            repositorio.salvar(usuario);            // Model salva
+            view.exibirSucesso(usuario.getNome());  // View exibe
+        } catch (IllegalArgumentException e) {
+            view.exibirErro(e.getMessage());
+        }
+    }
+}
+
+// uso
+UsuarioController controller = new UsuarioController();
+controller.cadastrarUsuario("Ana");   // "Usuário Ana cadastrado com sucesso!"
+controller.cadastrarUsuario("");      // "Erro: Nome não pode ser vazio"`,
+    flow:{
+      nodes:[
+        { role:'Controller', name:'UsuarioController', note:'recebe as ações do usuário e coordena Model e View, sem conter regra de negócio nem lógica de exibição' },
+        { role:'Model', name:'Usuario, UsuarioRepositorio', note:'guarda os dados e aplica as regras de negócio, como validação' },
+        { role:'View', name:'TelaCadastroView', note:'exibe o resultado ao usuário, sem saber como os dados foram validados ou salvos' },
+      ],
+      connectors:['consulta/atualiza','pede exibição para']
+    },
+    questions:[]
+  }
+
+};
+
+/* ---------------------------------------------------------------
+   GERADORES DE CÓDIGO — JOGOS 1 e 2 (reconhecimento de padrões)
+   Cada gerador recebe um "vocabulário" de domínio e devolve um
+   trecho de código estruturalmente correto para aquele padrão.
+--------------------------------------------------------------- */
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+  }
+  return a;
+}
+
+function genStrategy(v){
+  return `interface ${v.iface} {
+    void ${v.method}();
+}
+
+class ${v.a.cls} implements ${v.iface} {
+    public void ${v.method}() {
+        System.out.println("${v.a.desc}");
+    }
+}
+
+class ${v.b.cls} implements ${v.iface} {
+    public void ${v.method}() {
+        System.out.println("${v.b.desc}");
+    }
+}
+
+class ${v.context} {
+    private ${v.iface} ${v.field};
+
+    ${v.context}(${v.iface} ${v.field}) {
+        this.${v.field} = ${v.field};
+    }
+
+    void ${v.ctxMethod}() {
+        ${v.field}.${v.method}();
+    }
+}
+
+// uso
+${v.context} c = new ${v.context}(new ${v.a.cls}());
+c.${v.ctxMethod}();`;
+}
+
+function genAdapterG(v){
+  return `interface ${v.target} {
+    void ${v.method}(String dado);
+}
+
+class ${v.adapteeCls} {              // classe existente, incompatível
+    void ${v.adapteeMethod}(String dado) {
+        System.out.println("${v.note}: " + dado);
+    }
+}
+
+class Adaptador${v.adapteeCls} implements ${v.target} {
+    private ${v.adapteeCls} adaptado;
+
+    Adaptador${v.adapteeCls}(${v.adapteeCls} adaptado) {
+        this.adaptado = adaptado;
+    }
+
+    public void ${v.method}(String dado) {
+        adaptado.${v.adapteeMethod}(dado);
+    }
+}
+
+// uso
+${v.target} obj = new Adaptador${v.adapteeCls}(new ${v.adapteeCls}());
+obj.${v.method}("exemplo");`;
+}
+
+function genSingletonG(v){
+  return `class ${v.cls} {
+    private static ${v.cls} instancia;
+    private boolean ${v.attr};
+
+    private ${v.cls}() {
+        ${v.attr} = true;
+    }
+
+    public static ${v.cls} getInstancia() {
+        if (instancia == null) {
+            instancia = new ${v.cls}();
+        }
+        return instancia;
+    }
+
+    void ${v.action}() {
+        System.out.println("${v.action} executado");
+    }
+}
+
+// uso
+${v.cls} a = ${v.cls}.getInstancia();
+${v.cls} b = ${v.cls}.getInstancia();
+System.out.println(a == b);   // true — mesma instância`;
+}
+
+function genFactoryG(v){
+  return `interface ${v.product} {
+    void ${v.creatorAction}();
+}
+
+class ${v.a.prodCls} implements ${v.product} {
+    public void ${v.creatorAction}() {
+        System.out.println("${v.a.line}");
+    }
+}
+
+class ${v.b.prodCls} implements ${v.product} {
+    public void ${v.creatorAction}() {
+        System.out.println("${v.b.line}");
+    }
+}
+
+abstract class ${v.creator} {
+    abstract ${v.product} ${v.factoryMethod}();
+
+    void processar() {
+        ${v.product} p = ${v.factoryMethod}();
+        p.${v.creatorAction}();
+    }
+}
+
+class ${v.a.creatorCls} extends ${v.creator} {
+    ${v.product} ${v.factoryMethod}() { return new ${v.a.prodCls}(); }
+}
+
+class ${v.b.creatorCls} extends ${v.creator} {
+    ${v.product} ${v.factoryMethod}() { return new ${v.b.prodCls}(); }
+}
+
+// uso
+new ${v.a.creatorCls}().processar();`;
+}
+
+function genPrototypeG(v){
+  return `interface Clonavel {
+    ${v.cls} clonar();
+}
+
+class ${v.cls} implements Clonavel {
+    String ${v.attr};
+
+    ${v.cls}(String ${v.attr}) {
+        this.${v.attr} = ${v.attr};
+        System.out.println("${v.action} criado do zero");
+    }
+
+    private ${v.cls}(${v.cls} original) {
+        this.${v.attr} = original.${v.attr};
+    }
+
+    public ${v.cls} clonar() {
+        return new ${v.cls}(this);
+    }
+}
+
+// uso
+${v.cls} original = new ${v.cls}("padrao");
+${v.cls} copia = original.clonar();   // não imprime nada — cópia direta`;
+}
+
+function genStateG(v){
+  return `interface ${v.stateIface} {
+    void ${v.action}(${v.context} ctx);
+}
+
+class ${v.a.cls} implements ${v.stateIface} {
+    public void ${v.action}(${v.context} ctx) {
+        System.out.println("${v.a.actionLine}");
+        ctx.setEstado(new ${v.b.cls}());
+    }
+}
+
+class ${v.b.cls} implements ${v.stateIface} {
+    public void ${v.action}(${v.context} ctx) {
+        System.out.println("${v.b.actionLine}");
+        ctx.setEstado(new ${v.a.cls}());
+    }
+}
+
+class ${v.context} {
+    private ${v.stateIface} estado = new ${v.a.cls}();
+    void setEstado(${v.stateIface} novo) { estado = novo; }
+    void ${v.action}() { estado.${v.action}(this); }
+}
+
+// uso
+${v.context} c = new ${v.context}();
+c.${v.action}();   // alterna de estado a cada chamada`;
+}
+
+function genMVCG(v){
+  const F = v.field.charAt(0).toUpperCase() + v.field.slice(1);
+  return `class ${v.entity} {
+    private String ${v.field};
+
+    void set${F}(String ${v.field}) {
+        if (${v.field}.isEmpty()) {
+            throw new IllegalArgumentException("${v.validationMsg}");
+        }
+        this.${v.field} = ${v.field};
+    }
+
+    String get${F}() { return ${v.field}; }
+}
+
+class ${v.repo} {
+    void salvar(${v.entity} obj) {
+        System.out.println("Salvando no banco: " + obj.get${F}());
+    }
+}
+
+class ${v.view} {
+    void exibirSucesso(String valor) {
+        System.out.println("Salvo com sucesso: " + valor);
+    }
+    void exibirErro(String msg) {
+        System.out.println("Erro: " + msg);
+    }
+}
+
+class ${v.controller} {
+    private ${v.repo} repositorio = new ${v.repo}();
+    private ${v.view} view = new ${v.view}();
+
+    void processar(String ${v.field}) {
+        try {
+            ${v.entity} obj = new ${v.entity}();
+            obj.set${F}(${v.field});
+            repositorio.salvar(obj);
+            view.exibirSucesso(obj.get${F}());
+        } catch (IllegalArgumentException e) {
+            view.exibirErro(e.getMessage());
+        }
+    }
+}`;
+}
+
+/* ------------------------- vocabulário ------------------------- */
+
+const STRATEGY_VOCAB = [
+  { iface:'EstrategiaPagamento', method:'pagar', ctxMethod:'finalizarCompra', context:'Checkout', field:'estrategia', a:{cls:'PagamentoCartao', desc:'Pagando com cartão de crédito'}, b:{cls:'PagamentoPix', desc:'Pagando com Pix'} },
+  { iface:'EstrategiaMovimento', method:'mover', ctxMethod:'deslocar', context:'Personagem', field:'estrategia', a:{cls:'MovimentoAndando', desc:'Andando pelo chão'}, b:{cls:'MovimentoVoando', desc:'Voando pelos ares'} },
+  { iface:'EstrategiaFrete', method:'calcular', ctxMethod:'calcularFrete', context:'Pedido', field:'estrategia', a:{cls:'FreteExpresso', desc:'Frete expresso: R$ 45,00'}, b:{cls:'FreteEconomico', desc:'Frete econômico: R$ 12,00'} },
+  { iface:'EstrategiaDesconto', method:'aplicar', ctxMethod:'finalizarVenda', context:'Carrinho', field:'desconto', a:{cls:'DescontoNatal', desc:'Aplicando 20% de desconto de Natal'}, b:{cls:'DescontoBlackFriday', desc:'Aplicando 50% de desconto de Black Friday'} },
+  { iface:'EstrategiaOrdenacao', method:'ordenar', ctxMethod:'processar', context:'Lista', field:'algoritmo', a:{cls:'OrdenacaoRapida', desc:'Ordenando com quicksort'}, b:{cls:'OrdenacaoBolha', desc:'Ordenando com bubble sort'} },
+  { iface:'EstrategiaCompressao', method:'comprimir', ctxMethod:'salvarArquivo', context:'Arquivo', field:'compressor', a:{cls:'CompressaoZip', desc:'Comprimindo em ZIP'}, b:{cls:'CompressaoRar', desc:'Comprimindo em RAR'} },
+  { iface:'EstrategiaNotificacao', method:'notificar', ctxMethod:'enviarAlerta', context:'Alerta', field:'canal', a:{cls:'NotificacaoEmail', desc:'Enviando notificação por e-mail'}, b:{cls:'NotificacaoSms', desc:'Enviando notificação por SMS'} },
+  { iface:'EstrategiaTaxa', method:'calcular', ctxMethod:'calcularImposto', context:'NotaFiscal', field:'regime', a:{cls:'TaxaSimples', desc:'Calculando imposto pelo Simples Nacional'}, b:{cls:'TaxaLucroReal', desc:'Calculando imposto pelo Lucro Real'} },
+  { iface:'EstrategiaValidacao', method:'validar', ctxMethod:'processarFormulario', context:'Formulario', field:'validador', a:{cls:'ValidacaoCPF', desc:'Validando CPF'}, b:{cls:'ValidacaoEmail', desc:'Validando e-mail'} },
+  { iface:'EstrategiaRota', method:'tracarRota', ctxMethod:'navegar', context:'GPS', field:'algoritmoRota', a:{cls:'RotaMaisRapida', desc:'Traçando a rota mais rápida'}, b:{cls:'RotaMaisCurta', desc:'Traçando a rota mais curta'} },
+  { iface:'EstrategiaRenderizacao', method:'renderizar', ctxMethod:'desenharTela', context:'Motor3D', field:'renderizador', a:{cls:'RenderizacaoOpenGL', desc:'Renderizando com OpenGL'}, b:{cls:'RenderizacaoVulkan', desc:'Renderizando com Vulkan'} },
+  { iface:'EstrategiaPreco', method:'calcularPreco', ctxMethod:'exibirPreco', context:'Produto', field:'precificador', a:{cls:'PrecoPromocional', desc:'Aplicando preço promocional'}, b:{cls:'PrecoRegular', desc:'Aplicando preço regular'} },
+  { iface:'EstrategiaAutenticacao', method:'autenticar', ctxMethod:'login', context:'SistemaLogin', field:'metodo', a:{cls:'AutenticacaoSenha', desc:'Autenticando por senha'}, b:{cls:'AutenticacaoBiometria', desc:'Autenticando por biometria'} },
+  { iface:'EstrategiaExportacao', method:'exportar', ctxMethod:'gerarRelatorio', context:'Relatorio', field:'formato', a:{cls:'ExportacaoPDF', desc:'Exportando relatório em PDF'}, b:{cls:'ExportacaoCSV', desc:'Exportando relatório em CSV'} },
+  { iface:'EstrategiaBusca', method:'buscar', ctxMethod:'procurar', context:'MotorBusca', field:'algoritmoBusca', a:{cls:'BuscaBinaria', desc:'Buscando com busca binária'}, b:{cls:'BuscaLinear', desc:'Buscando com busca linear'} },
+  { iface:'EstrategiaIluminacao', method:'iluminar', ctxMethod:'renderizarCena', context:'Cena', field:'luz', a:{cls:'IluminacaoDinamica', desc:'Aplicando iluminação dinâmica'}, b:{cls:'IluminacaoEstatica', desc:'Aplicando iluminação estática (baked)'} },
+];
+
+const ADAPTER_VOCAB_G = [
+  { target:'Impressora', method:'imprimir', adapteeCls:'ImpressoraLaserAntiga', adapteeMethod:'executarImpressao', note:'Imprimindo' },
+  { target:'LeitorArquivo', method:'ler', adapteeCls:'LeitorXMLLegado', adapteeMethod:'processarXML', note:'Lendo XML' },
+  { target:'Notificador', method:'enviar', adapteeCls:'ServicoSMSExterno', adapteeMethod:'dispararSMS', note:'SMS disparado' },
+  { target:'Pagador', method:'pagar', adapteeCls:'GatewayPagamentoAntigo', adapteeMethod:'processarTransacao', note:'Transação processada' },
+  { target:'ConversorMoeda', method:'converter', adapteeCls:'APICambioExterna', adapteeMethod:'obterTaxaConversao', note:'Conversão obtida' },
+  { target:'Logger2', method:'registrar', adapteeCls:'BibliotecaLogLegada', adapteeMethod:'gravarLog', note:'Log gravado' },
+  { target:'ArmazenamentoNuvem', method:'salvar', adapteeCls:'SDKStorageExterno', adapteeMethod:'uploadArquivo', note:'Upload feito' },
+  { target:'Autenticador', method:'autenticar', adapteeCls:'ProvedorOAuthAntigo', adapteeMethod:'validarToken', note:'Token validado' },
+  { target:'GeradorRelatorio', method:'gerar', adapteeCls:'MotorRelatorioLegado', adapteeMethod:'criarDocumento', note:'Documento criado' },
+  { target:'Tradutor', method:'traduzir', adapteeCls:'ServicoTraducaoExterno', adapteeMethod:'processarTexto', note:'Texto traduzido' },
+  { target:'PlayerMidia', method:'reproduzir', adapteeCls:'CodecAntigo', adapteeMethod:'decodificarEExibir', note:'Reproduzindo mídia' },
+  { target:'SensorTemperatura', method:'medir', adapteeCls:'SensorFabricanteX', adapteeMethod:'lerValorBruto', note:'Medição bruta' },
+  { target:'Impressora3D', method:'imprimirModelo', adapteeCls:'ControladoraImpressora3D', adapteeMethod:'executarGCode', note:'G-code executado' },
+  { target:'BuscadorEndereco', method:'buscar', adapteeCls:'ServicoCEPExterno', adapteeMethod:'consultarCEP', note:'CEP consultado' },
+  { target:'EnviadorEmail', method:'enviarEmail', adapteeCls:'BibliotecaSMTPAntiga', adapteeMethod:'despacharMensagem', note:'Mensagem despachada' },
+  { target:'ValidadorCartao', method:'validar', adapteeCls:'SDKBandeiraCartao', adapteeMethod:'checarNumero', note:'Número checado' },
+];
+
+const SINGLETON_VOCAB_G = [
+  { cls:'ConfiguracaoSistema', attr:'tema', action:'aplicarTema' },
+  { cls:'ConexaoBancoDeDados', attr:'ativa', action:'executarQuery' },
+  { cls:'GerenciadorDeCache', attr:'tamanho', action:'limparCache' },
+  { cls:'RegistradorDeLog', attr:'nivel', action:'registrar' },
+  { cls:'GerenciadorDeSessao', attr:'usuarioLogado', action:'renovarSessao' },
+  { cls:'FilaDeImpressao', attr:'documentos', action:'imprimirProximo' },
+  { cls:'GerenciadorDeThreads', attr:'poolAtivo', action:'executarTarefa' },
+  { cls:'ConfiguracaoDeRede', attr:'proxyAtivo', action:'conectar' },
+  { cls:'GerenciadorDeLicenca', attr:'valida', action:'validarLicenca' },
+  { cls:'ContadorDeAcessos', attr:'total', action:'incrementar' },
+  { cls:'GerenciadorDeTemporarios', attr:'diretorio', action:'limparTemporarios' },
+  { cls:'ServicoDeAutenticacao', attr:'chaveAtiva', action:'renovarChave' },
+  { cls:'GerenciadorDeNotificacoes', attr:'fila', action:'processarFila' },
+  { cls:'RelogioDoSistema', attr:'fusoHorario', action:'sincronizar' },
+  { cls:'GerenciadorDeMemoria', attr:'blocosLivres', action:'alocarBloco' },
+  { cls:'PainelDeControle', attr:'modoAtivo', action:'atualizarPainel' },
+];
+
+const FACTORY_VOCAB_G = [
+  { product:'Transporte', creator:'Logistica', factoryMethod:'criarTransporte', creatorAction:'entregar', a:{prodCls:'Caminhao', creatorCls:'LogisticaTerrestre', line:'Entregando por terra'}, b:{prodCls:'Navio', creatorCls:'LogisticaMaritima', line:'Entregando por mar'} },
+  { product:'Documento', creator:'EditorDocumento', factoryMethod:'criarDocumento', creatorAction:'abrir', a:{prodCls:'DocumentoTexto', creatorCls:'EditorTexto', line:'Abrindo documento de texto'}, b:{prodCls:'DocumentoPlanilha', creatorCls:'EditorPlanilha', line:'Abrindo planilha'} },
+  { product:'Veiculo2', creator:'Fabrica', factoryMethod:'criarVeiculo', creatorAction:'montar', a:{prodCls:'Carro', creatorCls:'FabricaDeCarros', line:'Montando um carro'}, b:{prodCls:'Moto', creatorCls:'FabricaDeMotos', line:'Montando uma moto'} },
+  { product:'Botao', creator:'InterfaceGrafica', factoryMethod:'criarBotao', creatorAction:'renderizar', a:{prodCls:'BotaoWindows', creatorCls:'InterfaceWindows', line:'Renderizando botão estilo Windows'}, b:{prodCls:'BotaoMac', creatorCls:'InterfaceMac', line:'Renderizando botão estilo Mac'} },
+  { product:'Inimigo', creator:'CriadorDeInimigo', factoryMethod:'criarInimigo', creatorAction:'atacar', a:{prodCls:'Orc', creatorCls:'CriadorDeOrc', line:'Orc ataca com machado'}, b:{prodCls:'Goblin', creatorCls:'CriadorDeGoblin', line:'Goblin ataca com adaga'} },
+  { product:'Conexao2', creator:'FabricaDeConexao', factoryMethod:'criarConexao', creatorAction:'conectar', a:{prodCls:'ConexaoMySQL', creatorCls:'FabricaMySQL', line:'Conectando ao MySQL'}, b:{prodCls:'ConexaoPostgres', creatorCls:'FabricaPostgres', line:'Conectando ao PostgreSQL'} },
+  { product:'Pizza', creator:'Pizzaria', factoryMethod:'criarPizza', creatorAction:'assar', a:{prodCls:'PizzaMarguerita', creatorCls:'PizzariaItaliana', line:'Assando pizza marguerita'}, b:{prodCls:'PizzaCalabresa', creatorCls:'PizzariaBrasileira', line:'Assando pizza calabresa'} },
+  { product:'RelatorioProd', creator:'GeradorDeRelatorio', factoryMethod:'criarRelatorio', creatorAction:'gerar', a:{prodCls:'RelatorioPDF', creatorCls:'GeradorPDF', line:'Gerando relatório em PDF'}, b:{prodCls:'RelatorioExcel', creatorCls:'GeradorExcel', line:'Gerando relatório em Excel'} },
+  { product:'NotificacaoProd', creator:'CentralDeNotificacao', factoryMethod:'criarNotificacao', creatorAction:'enviar', a:{prodCls:'NotificacaoPush', creatorCls:'CentralPush', line:'Enviando notificação push'}, b:{prodCls:'NotificacaoEmailFM', creatorCls:'CentralEmail', line:'Enviando notificação por e-mail'} },
+  { product:'Arma', creator:'Forja', factoryMethod:'criarArma', creatorAction:'empunhar', a:{prodCls:'Espada', creatorCls:'ForjaDeEspadas', line:'Empunhando uma espada'}, b:{prodCls:'Machado', creatorCls:'ForjaDeMachados', line:'Empunhando um machado'} },
+  { product:'Bebida', creator:'Cafeteria', factoryMethod:'criarBebida', creatorAction:'servir', a:{prodCls:'Espresso', creatorCls:'CafeteriaItaliana', line:'Servindo um espresso'}, b:{prodCls:'CafeComLeite', creatorCls:'CafeteriaBrasileira', line:'Servindo café com leite'} },
+  { product:'Instrumento', creator:'Luthieria', factoryMethod:'criarInstrumento', creatorAction:'afinar', a:{prodCls:'Violao', creatorCls:'LuthieriaDeCordas', line:'Afinando um violão'}, b:{prodCls:'Bateria', creatorCls:'LuthieriaDePercussao', line:'Afinando uma bateria'} },
+  { product:'Sensor2', creator:'FabricaDeSensores', factoryMethod:'criarSensor', creatorAction:'medir', a:{prodCls:'SensorTemp', creatorCls:'FabricaSensorTemp', line:'Medindo temperatura'}, b:{prodCls:'SensorUmidade', creatorCls:'FabricaSensorUmidade', line:'Medindo umidade'} },
+  { product:'Ingresso', creator:'Bilheteria', factoryMethod:'criarIngresso', creatorAction:'validar', a:{prodCls:'IngressoCinema', creatorCls:'BilheteriaCinema', line:'Validando ingresso de cinema'}, b:{prodCls:'IngressoShow', creatorCls:'BilheteriaShow', line:'Validando ingresso de show'} },
+  { product:'Robo', creator:'LinhaDeMontagem', factoryMethod:'criarRobo', creatorAction:'operar', a:{prodCls:'RoboIndustrial', creatorCls:'LinhaIndustrial', line:'Operando robô industrial'}, b:{prodCls:'RoboDomestico', creatorCls:'LinhaDomestica', line:'Operando robô doméstico'} },
+  { product:'Embalagem', creator:'FabricaDeEmbalagem', factoryMethod:'criarEmbalagem', creatorAction:'empacotar', a:{prodCls:'EmbalagemPapelao', creatorCls:'FabricaPapelao', line:'Empacotando em papelão'}, b:{prodCls:'EmbalagemPlastico', creatorCls:'FabricaPlastico', line:'Empacotando em plástico'} },
+];
+
+const PROTOTYPE_VOCAB_G = [
+  { cls:'Fantasma', attr:'cor', action:'Fantasma' },
+  { cls:'Inimigo2', attr:'tipo', action:'Inimigo' },
+  { cls:'Personagem2', attr:'classe', action:'Personagem' },
+  { cls:'Documento2', attr:'titulo', action:'Documento' },
+  { cls:'Configuracao2', attr:'perfil', action:'Configuração' },
+  { cls:'Veiculo3', attr:'modelo', action:'Veículo' },
+  { cls:'Avatar', attr:'roupa', action:'Avatar' },
+  { cls:'Mapa', attr:'bioma', action:'Mapa' },
+  { cls:'Formulario2', attr:'layout', action:'Formulário' },
+  { cls:'Slide', attr:'template', action:'Slide' },
+  { cls:'Contrato2', attr:'clausula', action:'Contrato' },
+  { cls:'Cenario', attr:'nome', action:'Cenário' },
+  { cls:'Peca', attr:'material', action:'Peça' },
+  { cls:'Receita', attr:'ingrediente', action:'Receita' },
+  { cls:'Componente', attr:'cor', action:'Componente' },
+  { cls:'ItemDeInventario', attr:'raridade', action:'Item' },
+];
+
+const STATE_VOCAB_G = [
+  { stateIface:'EstadoPedido', context:'Pedido', action:'avancar', a:{cls:'PedidoPendente', actionLine:'Pedido confirmado'}, b:{cls:'PedidoConfirmado', actionLine:'Pedido voltou a ficar pendente'} },
+  { stateIface:'EstadoSemaforo', context:'Semaforo', action:'mudar', a:{cls:'SinalVerde', actionLine:'Sinal verde — pode seguir'}, b:{cls:'SinalVermelho', actionLine:'Sinal vermelho — pare'} },
+  { stateIface:'EstadoConexao', context:'Conexao3', action:'alternar', a:{cls:'ConexaoAberta', actionLine:'Conexão aberta'}, b:{cls:'ConexaoFechada', actionLine:'Conexão fechada'} },
+  { stateIface:'EstadoLuz', context:'Lampada', action:'alternar', a:{cls:'LuzAcesa', actionLine:'Luz acesa'}, b:{cls:'LuzApagada', actionLine:'Luz apagada'} },
+  { stateIface:'EstadoPortao', context:'Portao', action:'acionar', a:{cls:'PortaoAberto', actionLine:'Portão aberto'}, b:{cls:'PortaoFechado', actionLine:'Portão fechado'} },
+  { stateIface:'EstadoElevador', context:'Elevador', action:'mover', a:{cls:'ElevadorSubindo', actionLine:'Elevador subindo'}, b:{cls:'ElevadorDescendo', actionLine:'Elevador descendo'} },
+  { stateIface:'EstadoTarefa', context:'Tarefa', action:'alternar', a:{cls:'TarefaEmAndamento', actionLine:'Tarefa em andamento'}, b:{cls:'TarefaPausada', actionLine:'Tarefa pausada'} },
+  { stateIface:'EstadoAlarme', context:'Alarme', action:'acionar', a:{cls:'AlarmeArmado', actionLine:'Alarme armado'}, b:{cls:'AlarmeDesarmado', actionLine:'Alarme desarmado'} },
+  { stateIface:'EstadoPersonagem', context:'PersonagemJogo', action:'alternar', a:{cls:'PersonagemVivo', actionLine:'Personagem vivo'}, b:{cls:'PersonagemDerrotado', actionLine:'Personagem derrotado'} },
+  { stateIface:'EstadoTV', context:'Televisao', action:'alternar', a:{cls:'TVLigada', actionLine:'TV ligada'}, b:{cls:'TVDesligada', actionLine:'TV desligada'} },
+  { stateIface:'EstadoEntrega', context:'Entrega', action:'avancar', a:{cls:'EntregaEmRota', actionLine:'Entrega em rota'}, b:{cls:'EntregaConcluida', actionLine:'Entrega concluída'} },
+  { stateIface:'EstadoDownload', context:'Download', action:'alternar', a:{cls:'DownloadBaixando', actionLine:'Baixando arquivo'}, b:{cls:'DownloadPausado', actionLine:'Download pausado'} },
+  { stateIface:'EstadoTorneira', context:'Torneira', action:'acionar', a:{cls:'TorneiraAberta', actionLine:'Torneira aberta'}, b:{cls:'TorneiraFechada', actionLine:'Torneira fechada'} },
+  { stateIface:'EstadoSessao', context:'Sessao', action:'alternar', a:{cls:'SessaoAtiva', actionLine:'Sessão ativa'}, b:{cls:'SessaoExpirada', actionLine:'Sessão expirada'} },
+  { stateIface:'EstadoImpressora', context:'Impressora2', action:'alternar', a:{cls:'ImpressoraPronta', actionLine:'Impressora pronta'}, b:{cls:'ImpressoraOcupada', actionLine:'Impressora ocupada'} },
+  { stateIface:'EstadoJogo', context:'Jogo', action:'alternar', a:{cls:'JogoEmAndamento', actionLine:'Jogo em andamento'}, b:{cls:'JogoPausado', actionLine:'Jogo pausado'} },
+];
+
+const MVC_VOCAB_G = [
+  { entity:'Usuario', field:'nome', repo:'UsuarioRepositorio', view:'UsuarioView', controller:'UsuarioController', validationMsg:'Nome não pode ser vazio' },
+  { entity:'Produto', field:'descricao', repo:'ProdutoRepositorio', view:'ProdutoView', controller:'ProdutoController', validationMsg:'Descrição não pode ser vazia' },
+  { entity:'Pedido2', field:'codigo', repo:'PedidoRepositorio', view:'PedidoView', controller:'PedidoController', validationMsg:'Código do pedido é obrigatório' },
+  { entity:'Cliente', field:'email', repo:'ClienteRepositorio', view:'ClienteView', controller:'ClienteController', validationMsg:'E-mail não pode ser vazio' },
+  { entity:'Livro', field:'titulo', repo:'LivroRepositorio', view:'LivroView', controller:'LivroController', validationMsg:'Título é obrigatório' },
+  { entity:'Tarefa2', field:'descricao', repo:'TarefaRepositorio', view:'TarefaView', controller:'TarefaController', validationMsg:'Descrição da tarefa é obrigatória' },
+  { entity:'Aluno', field:'matricula', repo:'AlunoRepositorio', view:'AlunoView', controller:'AlunoController', validationMsg:'Matrícula é obrigatória' },
+  { entity:'Funcionario', field:'cargo', repo:'FuncionarioRepositorio', view:'FuncionarioView', controller:'FuncionarioController', validationMsg:'Cargo é obrigatório' },
+  { entity:'Reserva', field:'data', repo:'ReservaRepositorio', view:'ReservaView', controller:'ReservaController', validationMsg:'Data da reserva é obrigatória' },
+  { entity:'Comentario', field:'texto', repo:'ComentarioRepositorio', view:'ComentarioView', controller:'ComentarioController', validationMsg:'Comentário não pode ser vazio' },
+  { entity:'Fatura', field:'numero', repo:'FaturaRepositorio', view:'FaturaView', controller:'FaturaController', validationMsg:'Número da fatura é obrigatório' },
+  { entity:'Evento', field:'nome', repo:'EventoRepositorio', view:'EventoView', controller:'EventoController', validationMsg:'Nome do evento é obrigatório' },
+  { entity:'Paciente', field:'nome', repo:'PacienteRepositorio', view:'PacienteView', controller:'PacienteController', validationMsg:'Nome do paciente é obrigatório' },
+  { entity:'Veiculo4', field:'placa', repo:'VeiculoRepositorio', view:'VeiculoView', controller:'VeiculoController', validationMsg:'Placa é obrigatória' },
+  { entity:'Contrato3', field:'titulo', repo:'ContratoRepositorio', view:'ContratoView', controller:'ContratoController', validationMsg:'Título do contrato é obrigatório' },
+  { entity:'Ingresso2', field:'codigo', repo:'IngressoRepositorio', view:'IngressoView', controller:'IngressoController', validationMsg:'Código do ingresso é obrigatório' },
+];
+
+/* ------------------- registro central de padrões ------------------- */
+
+const GAME_PATTERN_NAMES = {
+  strategy:'Estratégia', adapter:'Adaptador', singleton:'Singleton',
+  'factory-method':'Método Fábrica', prototype:'Protótipo', state:'Estado', mvc:'MVC'
+};
+
+const GAME_GENERATORS = {
+  strategy: genStrategy, adapter: genAdapterG, singleton: genSingletonG,
+  'factory-method': genFactoryG, prototype: genPrototypeG, state: genStateG, mvc: genMVCG
+};
+
+const GAME_VOCAB = {
+  strategy: STRATEGY_VOCAB, adapter: ADAPTER_VOCAB_G, singleton: SINGLETON_VOCAB_G,
+  'factory-method': FACTORY_VOCAB_G, prototype: PROTOTYPE_VOCAB_G, state: STATE_VOCAB_G, mvc: MVC_VOCAB_G
+};
+
+const PATTERN_KEYS = Object.keys(GAME_GENERATORS);
+
+/* pool do Jogo 1 — "qual padrão é esse?" (>=100, distribuído por 7 categorias) */
+let GAME1_POOL = [];
+PATTERN_KEYS.forEach(key=>{
+  GAME_VOCAB[key].forEach(item=>{
+    GAME1_POOL.push({ pattern:key, code: GAME_GENERATORS[key](item) });
+  });
+});
+GAME1_POOL = shuffle(GAME1_POOL);
+
+/* pool do Jogo 2 — "qual código implementa esse padrão?" (>=50) */
+function buildGame2Pool(perPatternCount){
+  const pool = [];
+  PATTERN_KEYS.forEach(targetKey=>{
+    const vocabList = GAME_VOCAB[targetKey];
+    for(let i=0;i<perPatternCount;i++){
+      const vocabItem = vocabList[i % vocabList.length];
+      const correctCode = GAME_GENERATORS[targetKey](vocabItem);
+
+      const others = shuffle(PATTERN_KEYS.filter(k=>k!==targetKey)).slice(0,3);
+      const distractors = others.map(k=>{
+        const vList = GAME_VOCAB[k];
+        const vItem = vList[Math.floor(Math.random()*vList.length)];
+        return GAME_GENERATORS[k](vItem);
+      });
+
+      const options = shuffle([
+        { code: correctCode, isCorrect:true },
+        ...distractors.map(c=>({ code:c, isCorrect:false }))
+      ]);
+
+      pool.push({ targetPattern: targetKey, options });
+    }
+  });
+  return shuffle(pool);
+}
+
+const GAME2_POOL = buildGame2Pool(8);
+
+/* ---------------------------------------------------------------
+   GERADORES DE CÓDIGO — JOGO 3 (princípios SOLID)
+   Cada gerador devolve: violating, correct, wrong1..wrong4
+--------------------------------------------------------------- */
+
+function genSRP(v){
+  const violating = `class ${v.cls} {
+    void ${v.businessAction}(String ${v.entityField}) {
+        System.out.println("Processando " + ${v.entityField});
+        System.out.println("${v.secondaryLine}: " + ${v.entityField});
+    }
+}`;
+
+  const correct = `class ${v.cls} {
+    void ${v.businessAction}(String ${v.entityField}) {
+        System.out.println("Processando " + ${v.entityField});
+    }
+}
+
+class ${v.secondaryName} {
+    void executar(String ${v.entityField}) {
+        System.out.println("${v.secondaryLine}: " + ${v.entityField});
+    }
+}`;
+
+  const wrong2 = `class ${v.cls} {
+    void processarTudo(String ${v.entityField}) {
+        System.out.println("Processando " + ${v.entityField});
+        System.out.println("${v.secondaryLine}: " + ${v.entityField});
+    }
+}`;
+
+  const wrong3 = violating + `
+
+class Logger {
+    void log(String msg) {
+        System.out.println("[LOG] " + msg);
+    }
+}`;
+
+  const wrong4 = `class ${v.cls} {
+    private static ${v.cls} instancia;
+    private ${v.cls}() {}
+
+    public static ${v.cls} getInstancia() {
+        if (instancia == null) instancia = new ${v.cls}();
+        return instancia;
+    }
+
+    void ${v.businessAction}(String ${v.entityField}) {
+        System.out.println("Processando " + ${v.entityField});
+        System.out.println("${v.secondaryLine}: " + ${v.entityField});
+    }
+}`;
+
+  return { violating, correct, wrong1: violating, wrong2, wrong3, wrong4 };
+}
+
+function genOCP(v){
+  const violating = `class ${v.cls} {
+    double ${v.method}(String tipo) {
+        if (tipo.equals("${v.a.caseLabel}")) {
+            System.out.println("${v.a.line}");
+            return 10.0;
+        } else if (tipo.equals("${v.b.caseLabel}")) {
+            System.out.println("${v.b.line}");
+            return 20.0;
+        }
+        return 0.0;
+    }
+}`;
+
+  const correct = `interface ${v.ifaceName} {
+    double ${v.method}();
+}
+
+class ${v.aClassName} implements ${v.ifaceName} {
+    public double ${v.method}() {
+        System.out.println("${v.a.line}");
+        return 10.0;
+    }
+}
+
+class ${v.bClassName} implements ${v.ifaceName} {
+    public double ${v.method}() {
+        System.out.println("${v.b.line}");
+        return 20.0;
+    }
+}
+
+class ${v.cls} {
+    double calcular(${v.ifaceName} tipo) {
+        return tipo.${v.method}();
+    }
+}`;
+
+  const wrong2 = `class ${v.cls} {
+    double executar(String tipo) {
+        if (tipo.equals("${v.a.caseLabel}")) {
+            System.out.println("${v.a.line}");
+            return 10.0;
+        } else if (tipo.equals("${v.b.caseLabel}")) {
+            System.out.println("${v.b.line}");
+            return 20.0;
+        }
+        return 0.0;
+    }
+}`;
+
+  const wrong3 = violating + `
+
+class Logger {
+    void log(String msg) {
+        System.out.println("[LOG] " + msg);
+    }
+}`;
+
+  const wrong4 = `class ${v.cls} {
+    private static ${v.cls} instancia;
+    private ${v.cls}() {}
+
+    public static ${v.cls} getInstancia() {
+        if (instancia == null) instancia = new ${v.cls}();
+        return instancia;
+    }
+
+    double ${v.method}(String tipo) {
+        if (tipo.equals("${v.a.caseLabel}")) {
+            System.out.println("${v.a.line}");
+            return 10.0;
+        } else if (tipo.equals("${v.b.caseLabel}")) {
+            System.out.println("${v.b.line}");
+            return 20.0;
+        }
+        return 0.0;
+    }
+}`;
+
+  return { violating, correct, wrong1: violating, wrong2, wrong3, wrong4 };
+}
+
+function genLSP(v){
+  const violating = `class ${v.base} {
+    void ${v.method}() {
+        System.out.println("${v.base}: executando ${v.method}");
+    }
+}
+
+class ${v.subCls} extends ${v.base} {
+    @Override
+    void ${v.method}() {
+        throw new UnsupportedOperationException("${v.exceptionMsg}");
+    }
+}
+
+// uso — quebra quando alguém trata ${v.subCls} como um ${v.base} comum
+${v.base} obj = new ${v.subCls}();
+obj.${v.method}();   // lança exceção inesperada!`;
+
+  const correct = `interface ${v.base}Capaz {
+    void ${v.method}();
+}
+
+class ${v.base} implements ${v.base}Capaz {
+    public void ${v.method}() {
+        System.out.println("${v.base}: executando ${v.method}");
+    }
+}
+
+class ${v.subCls} {
+    // não estende ${v.base}: não afirma suportar uma operação que não pode cumprir
+    void operacaoPropria() {
+        System.out.println("${v.subCls}: operação própria");
+    }
+}`;
+
+  const wrong2 = `class ${v.base} {
+    void executarAcao() {
+        System.out.println("${v.base}: executando ${v.method}");
+    }
+}
+
+class ${v.subCls} extends ${v.base} {
+    @Override
+    void executarAcao() {
+        throw new UnsupportedOperationException("${v.exceptionMsg}");
+    }
+}`;
+
+  const wrong3 = violating + `
+
+class Logger {
+    void log(String msg) {
+        System.out.println("[LOG] " + msg);
+    }
+}`;
+
+  const wrong4 = `class ${v.base} {
+    private static ${v.base} instancia;
+    private ${v.base}() {}
+
+    public static ${v.base} getInstancia() {
+        if (instancia == null) instancia = new ${v.base}();
+        return instancia;
+    }
+
+    void ${v.method}() {
+        System.out.println("${v.base}: executando ${v.method}");
+    }
+}
+
+class ${v.subCls} extends ${v.base} {
+    @Override
+    void ${v.method}() {
+        throw new UnsupportedOperationException("${v.exceptionMsg}");
+    }
+}`;
+
+  return { violating, correct, wrong1: violating, wrong2, wrong3, wrong4 };
+}
+
+function genISP(v){
+  const violating = `interface ${v.iface} {
+    void ${v.m1}();
+    void ${v.m2}();
+}
+
+class ${v.clsA} implements ${v.iface} {
+    public void ${v.m1}() { System.out.println("${v.clsA} executando ${v.m1}"); }
+    public void ${v.m2}() { System.out.println("${v.clsA} executando ${v.m2}"); }
+}
+
+class ${v.clsB} implements ${v.iface} {
+    public void ${v.m1}() { System.out.println("${v.clsB} executando ${v.m1}"); }
+    public void ${v.m2}() {
+        throw new UnsupportedOperationException("${v.clsB} não suporta ${v.m2}");
+    }
+}`;
+
+  const correct = `interface ${v.iface}A {
+    void ${v.m1}();
+}
+
+interface ${v.iface}B {
+    void ${v.m2}();
+}
+
+class ${v.clsA} implements ${v.iface}A, ${v.iface}B {
+    public void ${v.m1}() { System.out.println("${v.clsA} executando ${v.m1}"); }
+    public void ${v.m2}() { System.out.println("${v.clsA} executando ${v.m2}"); }
+}
+
+class ${v.clsB} implements ${v.iface}A {
+    public void ${v.m1}() { System.out.println("${v.clsB} executando ${v.m1}"); }
+}`;
+
+  const wrong2 = `interface ${v.iface} {
+    void executar1();
+    void executar2();
+}
+
+class ${v.clsA} implements ${v.iface} {
+    public void executar1() { System.out.println("${v.clsA} executando ${v.m1}"); }
+    public void executar2() { System.out.println("${v.clsA} executando ${v.m2}"); }
+}
+
+class ${v.clsB} implements ${v.iface} {
+    public void executar1() { System.out.println("${v.clsB} executando ${v.m1}"); }
+    public void executar2() {
+        throw new UnsupportedOperationException("${v.clsB} não suporta ${v.m2}");
+    }
+}`;
+
+  const wrong3 = violating + `
+
+class Logger {
+    void log(String msg) {
+        System.out.println("[LOG] " + msg);
+    }
+}`;
+
+  const wrong4 = `class ${v.clsA} {
+    private static ${v.clsA} instancia;
+    private ${v.clsA}() {}
+
+    public static ${v.clsA} getInstancia() {
+        if (instancia == null) instancia = new ${v.clsA}();
+        return instancia;
+    }
+
+    public void ${v.m1}() { System.out.println("${v.clsA} executando ${v.m1}"); }
+    public void ${v.m2}() { System.out.println("${v.clsA} executando ${v.m2}"); }
+}
+
+class ${v.clsB} {
+    public void ${v.m1}() { System.out.println("${v.clsB} executando ${v.m1}"); }
+    public void ${v.m2}() {
+        throw new UnsupportedOperationException("${v.clsB} não suporta ${v.m2}");
+    }
+}`;
+
+  return { violating, correct, wrong1: violating, wrong2, wrong3, wrong4 };
+}
+
+function genDIP(v){
+  const violating = `class ${v.implA} {
+    void ${v.method}(String dados) {
+        System.out.println("${v.action} via ${v.implA}: " + dados);
+    }
+}
+
+class ${v.service} {
+    private ${v.implA} dependencia = new ${v.implA}();   // depende do concreto
+
+    void executar(String dados) {
+        dependencia.${v.method}(dados);
+    }
+}`;
+
+  const correct = `interface ${v.iface} {
+    void ${v.method}(String dados);
+}
+
+class ${v.implA} implements ${v.iface} {
+    public void ${v.method}(String dados) {
+        System.out.println("${v.action} via ${v.implA}: " + dados);
+    }
+}
+
+class ${v.implB} implements ${v.iface} {
+    public void ${v.method}(String dados) {
+        System.out.println("${v.action} via ${v.implB}: " + dados);
+    }
+}
+
+class ${v.service} {
+    private final ${v.iface} dependencia;
+
+    ${v.service}(${v.iface} dependencia) {
+        this.dependencia = dependencia;
+    }
+
+    void executar(String dados) {
+        dependencia.${v.method}(dados);
+    }
+}`;
+
+  const wrong2 = `class ${v.implA} {
+    void processar(String dados) {
+        System.out.println("${v.action} via ${v.implA}: " + dados);
+    }
+}
+
+class ${v.service} {
+    private ${v.implA} dep = new ${v.implA}();
+
+    void executar(String dados) {
+        dep.processar(dados);
+    }
+}`;
+
+  const wrong3 = violating + `
+
+class Logger {
+    void log(String msg) {
+        System.out.println("[LOG] " + msg);
+    }
+}`;
+
+  const wrong4 = `class ${v.implA} {
+    void ${v.method}(String dados) {
+        System.out.println("${v.action} via ${v.implA}: " + dados);
+    }
+}
+
+class ${v.service} {
+    private static ${v.service} instancia;
+    private ${v.implA} dependencia = new ${v.implA}();
+    private ${v.service}() {}
+
+    public static ${v.service} getInstancia() {
+        if (instancia == null) instancia = new ${v.service}();
+        return instancia;
+    }
+
+    void executar(String dados) {
+        dependencia.${v.method}(dados);
+    }
+}`;
+
+  return { violating, correct, wrong1: violating, wrong2, wrong3, wrong4 };
+}
+
+/* ------------------------- vocabulário SOLID ------------------------- */
+
+const SRP_VOCAB = [
+  { cls:'RelatorioService', entityField:'relatorio', businessAction:'gerar', secondaryLine:'Enviando por e-mail', secondaryName:'NotificadorEmail' },
+  { cls:'PedidoService2', entityField:'pedido', businessAction:'processar', secondaryLine:'Salvando no banco de dados', secondaryName:'PedidoRepositorio2' },
+  { cls:'FaturaService', entityField:'fatura', businessAction:'emitir', secondaryLine:'Imprimindo recibo', secondaryName:'ImpressoraDeRecibo' },
+  { cls:'CadastroService', entityField:'cadastro', businessAction:'validar', secondaryLine:'Gravando log de auditoria', secondaryName:'AuditoriaLogger' },
+  { cls:'BackupService', entityField:'arquivo', businessAction:'compactar', secondaryLine:'Enviando para nuvem', secondaryName:'UploaderNuvem' },
+  { cls:'MatriculaService', entityField:'aluno', businessAction:'matricular', secondaryLine:'Enviando confirmação por SMS', secondaryName:'NotificadorSMS' },
+  { cls:'VendaService', entityField:'venda', businessAction:'finalizar', secondaryLine:'Atualizando estoque', secondaryName:'EstoqueAtualizador' },
+  { cls:'ContratoService2', entityField:'contrato', businessAction:'assinar', secondaryLine:'Arquivando documento', secondaryName:'ArquivadorDocumento' },
+  { cls:'EntregaService', entityField:'entrega', businessAction:'despachar', secondaryLine:'Calculando comissão do motorista', secondaryName:'CalculadoraComissao' },
+  { cls:'ReservaService', entityField:'reserva', businessAction:'confirmar', secondaryLine:'Bloqueando vaga na agenda', secondaryName:'AgendaBloqueadora' },
+];
+
+const OCP_VOCAB = [
+  { cls:'CalculadoraDeFrete', method:'calcular', a:{caseLabel:'expresso', line:'Calculando frete expresso'}, b:{caseLabel:'economico', line:'Calculando frete econômico'}, ifaceName:'TipoFrete', aClassName:'FreteExpresso2', bClassName:'FreteEconomico2' },
+  { cls:'CalculadoraDeImposto', method:'calcular', a:{caseLabel:'simples', line:'Calculando pelo Simples Nacional'}, b:{caseLabel:'real', line:'Calculando pelo Lucro Real'}, ifaceName:'RegimeTributario', aClassName:'RegimeSimples', bClassName:'RegimeLucroReal' },
+  { cls:'CalculadoraDeDesconto', method:'calcular', a:{caseLabel:'natal', line:'Aplicando desconto de Natal'}, b:{caseLabel:'blackfriday', line:'Aplicando desconto de Black Friday'}, ifaceName:'TipoDesconto', aClassName:'DescontoNatal2', bClassName:'DescontoBlackFriday2' },
+  { cls:'ProcessadorDePagamento', method:'processar', a:{caseLabel:'cartao', line:'Processando pagamento no cartão'}, b:{caseLabel:'pix', line:'Processando pagamento via Pix'}, ifaceName:'MetodoPagamento', aClassName:'PagamentoCartao2', bClassName:'PagamentoPix2' },
+  { cls:'GeradorDeRelatorio2', method:'gerar', a:{caseLabel:'pdf', line:'Gerando relatório em PDF'}, b:{caseLabel:'csv', line:'Gerando relatório em CSV'}, ifaceName:'FormatoRelatorio', aClassName:'RelatorioPDF2', bClassName:'RelatorioCSV2' },
+  { cls:'CalculadoraDeBonus', method:'calcular', a:{caseLabel:'vendedor', line:'Calculando bônus de vendedor'}, b:{caseLabel:'gerente', line:'Calculando bônus de gerente'}, ifaceName:'CargoBonus', aClassName:'BonusVendedor', bClassName:'BonusGerente' },
+  { cls:'ValidadorDeDocumento', method:'validar', a:{caseLabel:'cpf', line:'Validando CPF'}, b:{caseLabel:'cnpj', line:'Validando CNPJ'}, ifaceName:'TipoDocumento', aClassName:'ValidacaoCPF2', bClassName:'ValidacaoCNPJ2' },
+  { cls:'CalculadoraDeJuros', method:'calcular', a:{caseLabel:'simples', line:'Calculando juros simples'}, b:{caseLabel:'composto', line:'Calculando juros compostos'}, ifaceName:'TipoJuros', aClassName:'JurosSimples', bClassName:'JurosCompostos' },
+  { cls:'ConversorDeArquivo', method:'converter', a:{caseLabel:'pdf', line:'Convertendo para PDF'}, b:{caseLabel:'docx', line:'Convertendo para DOCX'}, ifaceName:'FormatoConversao', aClassName:'ConversaoPDF', bClassName:'ConversaoDOCX' },
+  { cls:'CalculadoraDeComissao', method:'calcular', a:{caseLabel:'fixa', line:'Calculando comissão fixa'}, b:{caseLabel:'variavel', line:'Calculando comissão variável'}, ifaceName:'TipoComissao', aClassName:'ComissaoFixa', bClassName:'ComissaoVariavel' },
+];
+
+const LSP_VOCAB = [
+  { base:'Retangulo', method:'redimensionar', subCls:'Quadrado', exceptionMsg:'Quadrado não pode ter lados redimensionados de forma independente' },
+  { base:'Ave', method:'voar', subCls:'Pinguim', exceptionMsg:'Pinguim não sabe voar' },
+  { base:'ContaBancaria', method:'sacar', subCls:'ContaPoupancaBloqueada', exceptionMsg:'Conta bloqueada não permite saque' },
+  { base:'Funcionario2', method:'baterPonto', subCls:'FuncionarioTerceirizado', exceptionMsg:'Terceirizado não usa o sistema de ponto' },
+  { base:'Veiculo5', method:'ligarMotor', subCls:'Bicicleta', exceptionMsg:'Bicicleta não tem motor' },
+  { base:'Documento3', method:'assinarDigitalmente', subCls:'DocumentoImpresso', exceptionMsg:'Documento impresso não pode ser assinado digitalmente' },
+  { base:'Usuario2', method:'redefinirSenha', subCls:'UsuarioConvidado', exceptionMsg:'Convidado não possui senha cadastrada' },
+  { base:'Pedido3', method:'cancelar', subCls:'PedidoJaEntregue', exceptionMsg:'Pedido já entregue não pode ser cancelado' },
+  { base:'Animal', method:'nadar', subCls:'Gato', exceptionMsg:'Gato não sabe nadar' },
+  { base:'Impressora4', method:'imprimirColorido', subCls:'ImpressoraMonocromatica', exceptionMsg:'Impressora monocromática não imprime em cores' },
+];
+
+const ISP_VOCAB = [
+  { iface:'Trabalhador', m1:'trabalhar', m2:'almocar', clsA:'FuncionarioHumano', clsB:'Robo2' },
+  { iface:'ImpressoraIface', m1:'imprimir', m2:'digitalizar', clsA:'ImpressoraMultifuncional', clsB:'ImpressoraSimples' },
+  { iface:'VeiculoIface', m1:'dirigir', m2:'voar', clsA:'CarroVoador', clsB:'CarroComum' },
+  { iface:'Dispositivo', m1:'ligar', m2:'conectarWifi', clsA:'SmartTV', clsB:'TVAntiga' },
+  { iface:'Pagavel', m1:'pagarComCartao', m2:'pagarComCriptomoeda', clsA:'CarteiraDigital', clsB:'MaquinaDeCartao' },
+  { iface:'Notificavel', m1:'enviarEmail', m2:'enviarPush', clsA:'AppMobile', clsB:'SistemaWeb' },
+  { iface:'Editavel', m1:'editarTexto', m2:'editarVideo', clsA:'SuiteCompleta', clsB:'EditorDeTexto' },
+  { iface:'Autenticavel', m1:'logarComSenha', m2:'logarComBiometria', clsA:'CelularModerno', clsB:'SistemaLegado' },
+  { iface:'Reproduzivel', m1:'reproduzirAudio', m2:'reproduzirVideo', clsA:'SmartphoneModerno', clsB:'RadioAntigo' },
+  { iface:'Armazenavel', m1:'salvarLocalmente', m2:'salvarNaNuvem', clsA:'AppComNuvem', clsB:'AppOffline' },
+];
+
+const DIP_VOCAB = [
+  { service:'PedidoServiceDip', iface:'Repositorio', method:'salvar', implA:'MySQLRepositorio', implB:'PostgreSQLRepositorio', action:'Persistindo' },
+  { service:'NotificacaoService', iface:'CanalNotificacao', method:'enviar', implA:'NotificacaoEmailDip', implB:'NotificacaoSMSDip', action:'Enviando' },
+  { service:'PagamentoService', iface:'GatewayPagamento', method:'cobrar', implA:'GatewayStripe', implB:'GatewayPagSeguro', action:'Cobrando' },
+  { service:'RelatorioServiceDip', iface:'ExportadorRelatorio', method:'exportar', implA:'ExportadorPDF', implB:'ExportadorCSV', action:'Exportando' },
+  { service:'AutenticacaoService', iface:'ProvedorAutenticacao', method:'autenticar', implA:'AutenticacaoLocal', implB:'AutenticacaoOAuth', action:'Autenticando' },
+  { service:'ArmazenamentoService', iface:'ProvedorArmazenamento', method:'salvar', implA:'ArmazenamentoS3', implB:'ArmazenamentoLocal', action:'Armazenando' },
+  { service:'BuscaService', iface:'MotorDeBusca', method:'buscar', implA:'BuscaElasticsearch', implB:'BuscaSolr', action:'Buscando' },
+  { service:'LogService', iface:'DestinoDeLog', method:'registrar', implA:'LogArquivo', implB:'LogConsole', action:'Registrando' },
+  { service:'FilaService', iface:'ProvedorDeFila', method:'publicar', implA:'FilaRabbitMQ', implB:'FilaKafka', action:'Publicando' },
+  { service:'CacheService', iface:'ProvedorDeCache', method:'armazenar', implA:'CacheRedis', implB:'CacheMemcached', action:'Armazenando' },
+];
+
+/* ------------------- registro central SOLID ------------------- */
+
+const SOLID_GENERATORS = { srp: genSRP, ocp: genOCP, lsp: genLSP, isp: genISP, dip: genDIP };
+const SOLID_NAMES = {
+  srp:'Responsabilidade Única (SRP)', ocp:'Aberto/Fechado (OCP)',
+  lsp:'Substituição de Liskov (LSP)', isp:'Segregação de Interfaces (ISP)',
+  dip:'Inversão de Dependência (DIP)'
+};
+const SOLID_VOCAB = { srp: SRP_VOCAB, ocp: OCP_VOCAB, lsp: LSP_VOCAB, isp: ISP_VOCAB, dip: DIP_VOCAB };
+
+let SOLID_ITEMS = [];
+Object.keys(SOLID_GENERATORS).forEach(key=>{
+  SOLID_VOCAB[key].forEach(v=>{
+    const g = SOLID_GENERATORS[key](v);
+    SOLID_ITEMS.push({ principle:key, ...g });
+  });
+});
+
+/* 50 "não cumpre" — cada um com sub-pergunta de correção (5 alternativas) */
+const GAME3_NAO_POOL = SOLID_ITEMS.map(item=>{
+  const fixOptions = shuffle([
+    { code:item.correct, isCorrect:true },
+    { code:item.wrong1,  isCorrect:false },
+    { code:item.wrong2,  isCorrect:false },
+    { code:item.wrong3,  isCorrect:false },
+    { code:item.wrong4,  isCorrect:false },
+  ]);
+  return { answer:'nao', principle:item.principle, code:item.violating, fixOptions };
+});
+
+/* 50 "cumpre" */
+const GAME3_SIM_POOL = SOLID_ITEMS.map(item=>({ answer:'sim', principle:item.principle, code:item.correct }));
+
+const GAME3_POOL = shuffle([...GAME3_NAO_POOL, ...GAME3_SIM_POOL]);
+
+/* ---------------------------------------------------------------
+   RENDER
+--------------------------------------------------------------- */
+const app = document.getElementById('app');
+
+function renderHome(){
+  let html = `
+    <div class="titleblock drafted">
+      <div>
+        <span class="eyebrow">Projeto · Padrões de Projeto</span>
+        <h1>Catálogo de Padrões GoF</h1>
+        <p>Gamma, Helm, Johnson &amp; Vlissides (1995) — organizados por categoria, mais um padrão arquitetural relacionado. Clique em um padrão para ver explicação, exemplo, participantes e questões.</p>
+      </div>
+      <div class="tb-meta">
+        <div>FOLHA: <span>1/1</span></div>
+        <div>ESCALA: <span>1:1</span></div>
+        <div>REV: <span>1995</span></div>
+      </div>
+    </div>
+  `;
+
+  CATEGORIES.forEach((cat, ci) => {
+    html += `
+      <div class="category">
+        <div class="category-head">
+          <span class="eyebrow">${cat.id === 'arquitetural' ? 'Categoria — fora do GoF' : 'Categoria — ' + esc(cat.name)}</span>
+          <h2>${esc(cat.name)}</h2>
+          <p>${esc(cat.desc)}</p>
+        </div>
+        <div class="bus" data-bus="${ci}">
+          ${cat.patterns.map(pid => {
+            const p = PATTERNS[pid];
+            return `
+              <div class="node">
+                <button class="node-btn drafted" data-nav="${pid}">
+                  <span class="node-title">${esc(p.name)}</span>
+                  <span class="node-sub">${esc(p.nameEn)}</span>
+                </button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  });
+
+  html += `
+    <div class="games-section">
+      <div class="category-head">
+        <span class="eyebrow">Pratique</span>
+        <h2>Jogos de reconhecimento</h2>
+        <p>Teste se você reconhece os padrões na prática — em código, ao contrário, e nos princípios SOLID.</p>
+      </div>
+      <div class="games-grid">
+        <button class="game-card drafted" data-nav-game="adivinhar">
+          <span class="node-title">Qual padrão é esse?</span>
+          <span class="node-sub">${GAME1_POOL.length} códigos · GoF + MVC</span>
+          <span class="game-desc">Veja um código e identifique qual padrão foi usado para construí-lo.</span>
+        </button>
+        <button class="game-card drafted" data-nav-game="implementa">
+          <span class="node-title">Qual código implementa esse padrão?</span>
+          <span class="node-sub">${GAME2_POOL.length} perguntas</span>
+          <span class="game-desc">Dado um padrão, escolha entre alternativas qual código realmente o implementa.</span>
+        </button>
+        <button class="game-card drafted" data-nav-game="solid">
+          <span class="node-title">Está de acordo com o SOLID?</span>
+          <span class="node-sub">${GAME3_POOL.length} códigos</span>
+          <span class="game-desc">Diga se o código respeita o SOLID — e, se não respeitar, escolha a correção certa entre 5 opções.</span>
+        </button>
+      </div>
+    </div>
+
+    <footer>
+      <span>CATÁLOGO GoF · 6 PADRÕES GoF + 1 ARQUITETURAL · 4 CATEGORIAS</span>
+      <span>DESENHADO EM SVG/HTML</span>
+    </footer>
+  `;
+
+  app.innerHTML = html;
+
+  app.querySelectorAll('[data-nav]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      location.hash = '#/pattern/' + btn.getAttribute('data-nav');
+    });
+  });
+
+  app.querySelectorAll('[data-nav-game]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      location.hash = '#/jogo/' + btn.getAttribute('data-nav-game');
+    });
+  });
+
+  requestAnimationFrame(()=>{
+    app.querySelectorAll('.bus').forEach(b=> b.classList.add('animate-in'));
+  });
+}
+
+function categoryName(id){
+  const c = CATEGORIES.find(c=>c.id===id);
+  return c ? c.name : id;
+}
+
+function renderFlow(flow){
+  if(flow.noFlow){
+    return `
+      <div class="flow-stack">
+        ${flow.nodes.map(n => `
+          <div class="flow-node">
+            <span class="role">${esc(n.role)}</span>
+            <span class="name">${esc(n.name)}</span>
+            <span class="note">${esc(n.note)}</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+  let html = '<div class="flow">';
+  flow.nodes.forEach((n, i)=>{
+    html += `
+      <div class="flow-node">
+        <span class="role">${esc(n.role)}</span>
+        <span class="name">${esc(n.name)}</span>
+        <span class="note">${esc(n.note)}</span>
+      </div>
+    `;
+    if(i < flow.nodes.length - 1){
+      html += `<div class="flow-connector">→<br>${esc(flow.connectors[i] || '')}</div>`;
+    }
+  });
+  html += '</div>';
+  return html;
+}
+
+function renderQuestion(pid, qi, q){
+  const optId = `q-${pid}-${qi}`;
+  return `
+    <div class="question" data-qkey="${optId}">
+      <p class="qtext">${qi+1}. ${esc(q.q)}</p>
+      <div class="options">
+        ${q.options.map((opt, oi)=>`
+          <button class="option" data-oi="${oi}">
+            <span class="mark">${String.fromCharCode(65+oi)}</span>
+            <span>${esc(opt)}</span>
+          </button>
+        `).join('')}
+      </div>
+      <p class="qstatus"></p>
+      ${q.note ? `<p class="qnote">${esc(q.note)}</p>` : ''}
+    </div>
+  `;
+}
+
+function wireQuestion(container, q){
+  const options = container.querySelectorAll('.option');
+  const status = container.querySelector('.qstatus');
+  const note = container.querySelector('.qnote');
+  let answered = false;
+
+  options.forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      if(answered) return;
+      answered = true;
+      const chosen = parseInt(btn.getAttribute('data-oi'), 10);
+
+      options.forEach(o=>{
+        o.classList.add('locked');
+        const oi = parseInt(o.getAttribute('data-oi'), 10);
+        if(oi === q.correct){
+          o.classList.add('is-correct');
+        }
+        if(oi === chosen && chosen !== q.correct){
+          o.classList.add('is-wrong');
+        }
+        if(oi !== chosen && oi !== q.correct){
+          o.classList.add('dimmed');
+        }
+      });
+
+      if(chosen === q.correct){
+        status.textContent = '✓ Resposta correta';
+        status.classList.add('correct','show');
+      } else {
+        status.textContent = '✕ Resposta incorreta — a correta está marcada acima';
+        status.classList.add('wrong','show');
+      }
+      if(note) note.classList.add('show');
+    });
+  });
+}
+
+function renderExamples(p){
+  if(p.examples && p.examples.length){
+    return p.examples.map((ex, i) => `
+      <div class="example-item"${i>0 ? ' style="margin-top:22px;"' : ''}>
+        <p class="example-label">${esc(ex.label)}</p>
+        <pre><code>${esc(ex.code)}</code></pre>
+      </div>
+    `).join('');
+  }
+  return `<pre><code>${esc(p.example)}</code></pre>`;
+}
+
+function renderPattern(pid){
+  const p = PATTERNS[pid];
+  if(!p){ location.hash = '#/'; return; }
+
+  let html = `
+    <button class="back-link" id="back-btn">← Voltar ao catálogo</button>
+
+    <div class="detail-head drafted">
+      <span class="eyebrow">${esc(categoryName(p.categoryId))} · GoF (1995)</span>
+      <h1>${esc(p.name)}</h1>
+      <span class="en-name">${esc(p.nameEn)}</span>
+      <p class="def">${esc(p.shortDef)}</p>
+    </div>
+
+    <section class="block">
+      <h3>Exemplo</h3>
+      ${renderExamples(p)}
+    </section>
+
+    <section class="block">
+      <h3>Participantes</h3>
+      ${renderFlow(p.flow)}
+    </section>
+
+    ${p.questions && p.questions.length ? `
+    <section class="block">
+      <h3>Questões</h3>
+      ${p.questions.map((q, qi)=> renderQuestion(pid, qi, q)).join('')}
+    </section>
+    ` : `
+    <section class="block">
+      <h3>Questões</h3>
+      <p style="color:var(--line-dim); font-size:.88rem;">Nenhuma questão cadastrada ainda para este padrão.</p>
+    </section>
+    `}
+  `;
+
+  app.innerHTML = html;
+
+  document.getElementById('back-btn').addEventListener('click', ()=>{
+    location.hash = '#/';
+  });
+
+  app.querySelectorAll('.question').forEach((qEl, qi)=>{
+    wireQuestion(qEl, p.questions[qi]);
+  });
+
+  window.scrollTo(0,0);
+}
+
+/* ---------------------------------------------------------------
+   JOGO 1 — "Qual padrão é esse?"
+--------------------------------------------------------------- */
+function renderGame1(){
+  const pool = GAME1_POOL;
+  let idx = 0, score = 0;
+
+  function draw(){
+    const q = pool[idx];
+    const total = pool.length;
+    let answered = false;
+
+    app.innerHTML = `
+      <button class="back-link" id="back-btn">← Voltar ao catálogo</button>
+
+      <div class="detail-head drafted">
+        <span class="eyebrow">Jogo · Reconhecimento de padrões</span>
+        <h1>Qual padrão é esse?</h1>
+        <p class="def">Leia o código e identifique qual padrão foi usado para construí-lo.</p>
+      </div>
+
+      <div class="game-meta">
+        <span>Questão ${idx+1} / ${total}</span>
+        <span>Pontos: ${score}</span>
+      </div>
+
+      <section class="block">
+        <pre><code>${esc(q.code)}</code></pre>
+      </section>
+
+      <div class="options" id="pattern-options">
+        ${PATTERN_KEYS.map((k,i)=>`
+          <button class="option" data-key="${k}">
+            <span class="mark">${String.fromCharCode(65+i)}</span>
+            <span>${esc(GAME_PATTERN_NAMES[k])}</span>
+          </button>
+        `).join('')}
+      </div>
+
+      <p class="qstatus" id="g1-status"></p>
+      <button class="next-btn" id="next-btn" style="display:none;">Próxima pergunta →</button>
+    `;
+
+    document.getElementById('back-btn').addEventListener('click', ()=> location.hash = '#/');
+
+    const optBtns = app.querySelectorAll('#pattern-options .option');
+    const status = document.getElementById('g1-status');
+    const nextBtn = document.getElementById('next-btn');
+
+    optBtns.forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        if(answered) return;
+        answered = true;
+        const chosen = btn.getAttribute('data-key');
+        const correct = q.pattern;
+
+        optBtns.forEach(o=>{
+          o.classList.add('locked');
+          const k = o.getAttribute('data-key');
+          if(k === correct) o.classList.add('is-correct');
+          if(k === chosen && chosen !== correct) o.classList.add('is-wrong');
+          if(k !== chosen && k !== correct) o.classList.add('dimmed');
+        });
+
+        if(chosen === correct){
+          score++;
+          status.textContent = '✓ Correto!';
+          status.classList.add('correct');
+        } else {
+          status.textContent = '✕ Era ' + GAME_PATTERN_NAMES[correct];
+          status.classList.add('wrong');
+        }
+        status.classList.add('show');
+
+        if(idx < total - 1){
+          nextBtn.style.display = 'inline-flex';
+        } else {
+          status.textContent += ' — fim do jogo! Pontuação final: ' + score + '/' + total;
+        }
+      });
+    });
+
+    nextBtn.addEventListener('click', ()=>{ idx++; draw(); window.scrollTo(0,0); });
+  }
+
+  draw();
+  window.scrollTo(0,0);
+}
+
+/* ---------------------------------------------------------------
+   JOGO 2 — "Qual código implementa esse padrão?"
+--------------------------------------------------------------- */
+function renderGame2(){
+  const pool = GAME2_POOL;
+  let idx = 0, score = 0;
+
+  function draw(){
+    const q = pool[idx];
+    const total = pool.length;
+    let answered = false;
+
+    app.innerHTML = `
+      <button class="back-link" id="back-btn">← Voltar ao catálogo</button>
+
+      <div class="detail-head drafted">
+        <span class="eyebrow">Jogo · Reconhecimento reverso</span>
+        <h1>Qual código implementa esse padrão?</h1>
+        <p class="def">Entre as alternativas abaixo, escolha o código que realmente implementa o padrão indicado.</p>
+      </div>
+
+      <div class="game-meta">
+        <span>Questão ${idx+1} / ${total}</span>
+        <span>Pontos: ${score}</span>
+      </div>
+
+      <section class="block">
+        <h3>Padrão-alvo</h3>
+        <p style="font-family:var(--display); font-size:1.4rem; font-weight:700; margin:0;">${esc(GAME_PATTERN_NAMES[q.targetPattern])}</p>
+      </section>
+
+      <div class="code-options" id="code-options">
+        ${q.options.map((opt, oi)=>`
+          <button class="code-option" data-oi="${oi}">
+            <span class="code-option-mark">${String.fromCharCode(65+oi)}</span>
+            <pre><code>${esc(opt.code)}</code></pre>
+          </button>
+        `).join('')}
+      </div>
+
+      <p class="qstatus" id="g2-status"></p>
+      <button class="next-btn" id="next-btn" style="display:none;">Próxima pergunta →</button>
+    `;
+
+    document.getElementById('back-btn').addEventListener('click', ()=> location.hash = '#/');
+
+    const optBtns = app.querySelectorAll('#code-options .code-option');
+    const status = document.getElementById('g2-status');
+    const nextBtn = document.getElementById('next-btn');
+
+    optBtns.forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        if(answered) return;
+        answered = true;
+        const oi = parseInt(btn.getAttribute('data-oi'), 10);
+        const chosenCorrect = q.options[oi].isCorrect;
+
+        optBtns.forEach((o,i)=>{
+          o.classList.add('locked');
+          if(q.options[i].isCorrect) o.classList.add('is-correct');
+          if(i === oi && !chosenCorrect) o.classList.add('is-wrong');
+          if(i !== oi && !q.options[i].isCorrect) o.classList.add('dimmed');
+        });
+
+        if(chosenCorrect){
+          score++;
+          status.textContent = '✓ Correto!';
+          status.classList.add('correct');
+        } else {
+          status.textContent = '✕ Incorreto — a opção certa está marcada acima';
+          status.classList.add('wrong');
+        }
+        status.classList.add('show');
+
+        if(idx < total - 1){
+          nextBtn.style.display = 'inline-flex';
+        } else {
+          status.textContent += ' — fim do jogo! Pontuação final: ' + score + '/' + total;
+        }
+      });
+    });
+
+    nextBtn.addEventListener('click', ()=>{ idx++; draw(); window.scrollTo(0,0); });
+  }
+
+  draw();
+  window.scrollTo(0,0);
+}
+
+/* ---------------------------------------------------------------
+   JOGO 3 — "Está de acordo com o SOLID?"
+--------------------------------------------------------------- */
+function renderGame3(){
+  const pool = GAME3_POOL;
+  let idx = 0, score = 0;
+
+  function draw(){
+    const q = pool[idx];
+    const total = pool.length;
+    let mainAnswered = false;
+    let fixAnswered = false;
+
+    app.innerHTML = `
+      <button class="back-link" id="back-btn">← Voltar ao catálogo</button>
+
+      <div class="detail-head drafted">
+        <span class="eyebrow">Jogo · Princípios SOLID</span>
+        <h1>Este código está de acordo com o SOLID?</h1>
+        <p class="def">Analise a classe abaixo e diga se ela respeita os princípios SOLID. Se você acertar que ela não respeita, vai poder escolher a correção certa.</p>
+      </div>
+
+      <div class="game-meta">
+        <span>Questão ${idx+1} / ${total}</span>
+        <span>Pontos: ${score}</span>
+      </div>
+
+      <section class="block">
+        <pre><code>${esc(q.code)}</code></pre>
+      </section>
+
+      <div class="options" id="solid-options">
+        <button class="option" data-ans="sim"><span class="mark">A</span><span>Sim, está de acordo com o SOLID</span></button>
+        <button class="option" data-ans="nao"><span class="mark">B</span><span>Não, viola algum princípio do SOLID</span></button>
+      </div>
+
+      <p class="qstatus" id="g3-status"></p>
+      <div id="g3-followup"></div>
+      <button class="next-btn" id="next-btn" style="display:none;">Próxima pergunta →</button>
+    `;
+
+    document.getElementById('back-btn').addEventListener('click', ()=> location.hash = '#/');
+
+    const optBtns = app.querySelectorAll('#solid-options .option');
+    const status = document.getElementById('g3-status');
+    const nextBtn = document.getElementById('next-btn');
+    const followup = document.getElementById('g3-followup');
+
+    function endOrNext(){
+      if(idx < total - 1){
+        nextBtn.style.display = 'inline-flex';
+      } else {
+        status.textContent += ' — fim do jogo! Pontuação final: ' + score + '/' + total;
+      }
+    }
+
+    function renderFixQuestion(){
+      followup.innerHTML = `
+        <section class="block" style="margin-top:28px;">
+          <h3>Qual código corrige o problema? <span style="color:var(--line-dim); text-transform:none; letter-spacing:0;">(${esc(SOLID_NAMES[q.principle])})</span></h3>
+          <div class="code-options" id="fix-options">
+            ${q.fixOptions.map((opt, oi)=>`
+              <button class="code-option" data-oi="${oi}">
+                <span class="code-option-mark">${String.fromCharCode(65+oi)}</span>
+                <pre><code>${esc(opt.code)}</code></pre>
+              </button>
+            `).join('')}
+          </div>
+          <p class="qstatus" id="g3-fix-status"></p>
+        </section>
+      `;
+
+      const fixBtns = followup.querySelectorAll('#fix-options .code-option');
+      const fixStatus = document.getElementById('g3-fix-status');
+
+      fixBtns.forEach(btn=>{
+        btn.addEventListener('click', ()=>{
+          if(fixAnswered) return;
+          fixAnswered = true;
+          const oi = parseInt(btn.getAttribute('data-oi'), 10);
+          const isRight = q.fixOptions[oi].isCorrect;
+
+          fixBtns.forEach((o,i)=>{
+            o.classList.add('locked');
+            if(q.fixOptions[i].isCorrect) o.classList.add('is-correct');
+            if(i === oi && !isRight) o.classList.add('is-wrong');
+            if(i !== oi && !q.fixOptions[i].isCorrect) o.classList.add('dimmed');
+          });
+
+          if(isRight){
+            score++;
+            fixStatus.textContent = '✓ Essa é a correção certa!';
+            fixStatus.classList.add('correct');
+          } else {
+            fixStatus.textContent = '✕ Essa não resolve o problema — a correção certa está marcada acima.';
+            fixStatus.classList.add('wrong');
+          }
+          fixStatus.classList.add('show');
+
+          endOrNext();
+        });
+      });
+    }
+
+    optBtns.forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        if(mainAnswered) return;
+        mainAnswered = true;
+        const chosen = btn.getAttribute('data-ans');
+        const mainCorrect = (chosen === q.answer);
+
+        optBtns.forEach(o=>{
+          o.classList.add('locked');
+          const a = o.getAttribute('data-ans');
+          if(a === q.answer) o.classList.add('is-correct');
+          if(a === chosen && !mainCorrect) o.classList.add('is-wrong');
+          if(a !== chosen && a !== q.answer) o.classList.add('dimmed');
+        });
+
+        if(mainCorrect){
+          score++;
+          status.textContent = '✓ Correto!';
+          status.classList.add('correct');
+        } else {
+          status.textContent = q.answer === 'sim'
+            ? '✕ Este código está de acordo com o SOLID.'
+            : '✕ Este código viola o princípio ' + SOLID_NAMES[q.principle] + '.';
+          status.classList.add('wrong');
+        }
+        status.classList.add('show');
+
+        if(mainCorrect && q.answer === 'nao'){
+          renderFixQuestion();
+        } else {
+          endOrNext();
+        }
+      });
+    });
+
+    nextBtn.addEventListener('click', ()=>{ idx++; draw(); window.scrollTo(0,0); });
+  }
+
+  draw();
+  window.scrollTo(0,0);
+}
+
+/* ---------------------------------------------------------------
+   ROTEAMENTO
+--------------------------------------------------------------- */
+function route(){
+  const hash = location.hash || '#/';
+  const matchPattern = hash.match(/^#\/pattern\/(.+)$/);
+  const matchGame = hash.match(/^#\/jogo\/(.+)$/);
+
+  if(matchPattern){
+    renderPattern(matchPattern[1]);
+  } else if(matchGame){
+    const g = matchGame[1];
+    if(g === 'adivinhar') renderGame1();
+    else if(g === 'implementa') renderGame2();
+    else if(g === 'solid') renderGame3();
+    else renderHome();
+  } else {
+    renderHome();
+  }
+}
+
+window.addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>

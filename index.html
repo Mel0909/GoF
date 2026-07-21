@@ -315,7 +315,7 @@
 --------------------------------------------------------------- */
 const CATEGORIES = [
   { id:'criacional', name:'Criacional', desc:'Como os objetos são criados, escondendo a lógica de instanciação do código que os utiliza.', patterns:['singleton','factory-method','prototype'] },
-  { id:'estrutural', name:'Estrutural', desc:'Como classes e objetos se compõem para formar estruturas maiores.', patterns:['adapter'] },
+  { id:'estrutural', name:'Estrutural', desc:'Como classes e objetos se compõem para formar estruturas maiores.', patterns:['adapter','decorator'] },
   { id:'comportamental', name:'Comportamental', desc:'Como os objetos interagem entre si e distribuem responsabilidades.', patterns:['strategy','state'] },
   { id:'arquitetural', name:'Arquitetural', desc:'Não é uma categoria do GoF — organiza a estrutura de uma aplicação inteira, e costuma ser construída combinando vários padrões GoF por dentro.', patterns:['mvc'] },
 ];
@@ -516,6 +516,169 @@ desenho.desenharPonto(10, 20);
         options:['Correta','Incorreta'],
         correct:0,
         note:'Adapter de objeto (composição) guarda uma referência ao Adaptee; Adapter de classe (herança) herda dele diretamente — essa segunda variante exige herança múltipla.'
+      }
+    ]
+  },
+
+  'decorator': {
+    name:'Decorador', nameEn:'Decorator', categoryId:'estrutural',
+    shortDef:'Permite acrescentar novas responsabilidades a um objeto dinamicamente, envolvendo-o em um ou mais "wrappers" (decoradores) que implementam a mesma interface que ele. É uma alternativa mais flexível à herança: em vez de criar uma nova classe para cada combinação de comportamentos, decora-se objeto por objeto, podendo montar (e desmontar) a combinação em tempo de execução.',
+    examples:[
+      {
+        label:'Decorando um componente visual (janela com barra de rolagem e borda)',
+        code:
+`interface ComponenteVisual {
+    void desenhar();
+}
+
+class TextView implements ComponenteVisual {          // componente concreto
+    public void desenhar() {
+        System.out.println("Desenhando caixa de texto");
+    }
+}
+
+abstract class Decorator implements ComponenteVisual {
+    protected ComponenteVisual componente;             // referência ao que está sendo decorado
+
+    Decorator(ComponenteVisual componente) {
+        this.componente = componente;
+    }
+}
+
+class ScrollDecorator extends Decorator {
+    ScrollDecorator(ComponenteVisual componente) {
+        super(componente);
+    }
+
+    public void desenhar() {
+        componente.desenhar();                          // delega para quem está decorando
+        System.out.println("+ barra de rolagem");        // e acrescenta seu próprio comportamento
+    }
+}
+
+class BorderDecorator extends Decorator {
+    BorderDecorator(ComponenteVisual componente) {
+        super(componente);
+    }
+
+    public void desenhar() {
+        componente.desenhar();
+        System.out.println("+ borda");
+    }
+}
+
+// uso
+ComponenteVisual texto = new TextView();
+ComponenteVisual comScroll = new ScrollDecorator(texto);
+ComponenteVisual janelaCompleta = new BorderDecorator(comScroll);
+
+janelaCompleta.desenhar();
+// Desenhando caixa de texto
+// + barra de rolagem
+// + borda`
+      },
+      {
+        label:'Calculando o preço de uma pizza com adicionais',
+        code:
+`interface Pizza {
+    double preco();
+}
+
+class PizzaDaNona implements Pizza {                   // componente concreto básico
+    private Map<String, Double> ingredientes;
+
+    PizzaDaNona(Map<String, Double> ingredientes) {
+        this.ingredientes = ingredientes;
+    }
+
+    public double preco() {
+        double total = 0;
+        for (double valor : ingredientes.values()) {
+            total += valor;
+        }
+        return total;
+    }
+}
+
+abstract class PizzaDecorator implements Pizza {
+    protected Pizza pizzaDecorada;                      // pizza que está sendo envolvida
+
+    PizzaDecorator(Pizza pizzaDecorada) {
+        this.pizzaDecorada = pizzaDecorada;
+    }
+}
+
+class MassaIntegral extends PizzaDecorator {
+    MassaIntegral(Pizza pizzaDecorada) { super(pizzaDecorada); }
+
+    public double preco() {
+        return pizzaDecorada.preco() + 5.0;
+    }
+}
+
+class BordaRecheada extends PizzaDecorator {
+    BordaRecheada(Pizza pizzaDecorada) { super(pizzaDecorada); }
+
+    public double preco() {
+        return pizzaDecorada.preco() + 10.0;
+    }
+}
+
+class ExtraGrande extends PizzaDecorator {
+    ExtraGrande(Pizza pizzaDecorada) { super(pizzaDecorada); }
+
+    public double preco() {
+        return pizzaDecorada.preco() * 1.3;             // +30%
+    }
+}
+
+// uso
+Map<String, Double> ingredientes = new HashMap<>();
+ingredientes.put("massa", 10.0);
+ingredientes.put("mussarela", 20.0);
+ingredientes.put("tomate", 5.0);
+ingredientes.put("manjericao", 5.0);
+
+Pizza marguerita = new PizzaDaNona(ingredientes);
+Pizza superMarguerita = new ExtraGrande(new BordaRecheada(new MassaIntegral(marguerita)));
+
+System.out.println(superMarguerita.preco());   // 71.0
+// (10+20+5+5=40, +5 massa integral=45, +10 borda recheada=55, x1.3 extragrande=71.5... 
+//  arredondando conforme o exemplo em aula: 71`
+      }
+    ],
+    flow:{
+      nodes:[
+        { role:'Componente', name:'Pizza / ComponenteVisual (interface)', note:'contrato comum, implementado tanto pelo objeto básico quanto pelos decoradores' },
+        { role:'Componente concreto', name:'PizzaDaNona / TextView', note:'objeto simples, sem nenhuma decoração' },
+        { role:'Decorador', name:'PizzaDecorator / Decorator (abstrata)', note:'guarda uma referência ao componente decorado e implementa a mesma interface dele' },
+        { role:'Decoradores concretos', name:'MassaIntegral, BordaRecheada, ExtraGrande / ScrollDecorator, BorderDecorator', note:'cada um delega para o componente decorado e acrescenta seu próprio comportamento' },
+      ],
+      connectors:['implementada por','estendida por','envolve']
+    },
+    questions:[
+      {
+        q:'Qual das alternativas abaixo NÃO é uma vantagem do padrão Decorador (Decorator) apresentada em aula?',
+        options:[
+          'Permite escolher e reordenar quais responsabilidades adicionar a um objeto em tempo de execução',
+          'Oferece uma alternativa mais flexível que a herança, pois decora objetos individuais em vez da classe inteira',
+          'Elimina a necessidade de cuidado do desenvolvedor, já que o compilador consegue verificar toda a cadeia de decoradores em tempo de compilação',
+          'Permite compor várias decorações formando uma cadeia, um wrapper dentro do outro'
+        ],
+        correct:2,
+        note:'É justamente o contrário: como a composição dos decoradores acontece de forma dinâmica, o compilador ajuda menos, e é preciso mais cuidado do desenvolvedor para garantir que a cadeia montada em tempo de execução funcione como esperado.'
+      },
+      {
+        q:'"No padrão Decorador (Decorator), tanto o componente concreto quanto os decoradores concretos implementam a mesma interface (Componente), o que permite empilhar decoradores em qualquer ordem e quantidade." A afirmação acima está:',
+        options:['Correta','Incorreta'],
+        correct:0,
+        note:'É exatamente essa uniformidade de interface que permite envolver um TextView com ScrollDecorator, e o resultado com BorderDecorator, e assim por diante — cada camada não sabe se está decorando o objeto básico ou já um outro decorador.'
+      },
+      {
+        q:'No exemplo da pizza apresentado em aula, o que a classe abstrata PizzaDecorator guarda como atributo?',
+        options:['Uma lista com o nome de todos os ingredientes disponíveis','Uma referência para a Pizza que está sendo decorada','O preço final já calculado da pizza','Uma referência para a pizzaria que criou a pizza'],
+        correct:1,
+        note:'É essa referência para a pizza decorada (pizzaDecorada) que permite ao decorador calcular seu preço() somando seu próprio adicional ao preço da pizza que ele envolve.'
       }
     ]
   },
@@ -1068,6 +1231,49 @@ class ${v.controller} {
 }`;
 }
 
+function genDecoratorG(v){
+  return `interface ${v.componente} {
+    void ${v.acao}();
+}
+
+class ${v.base} implements ${v.componente} {
+    public void ${v.acao}() {
+        System.out.println("${v.baseLine}");
+    }
+}
+
+abstract class ${v.decoratorAbstrato} implements ${v.componente} {
+    protected ${v.componente} ${v.campo};
+
+    ${v.decoratorAbstrato}(${v.componente} ${v.campo}) {
+        this.${v.campo} = ${v.campo};
+    }
+}
+
+class ${v.a.cls} extends ${v.decoratorAbstrato} {
+    ${v.a.cls}(${v.componente} ${v.campo}) { super(${v.campo}); }
+
+    public void ${v.acao}() {
+        ${v.campo}.${v.acao}();
+        System.out.println("${v.a.line}");
+    }
+}
+
+class ${v.b.cls} extends ${v.decoratorAbstrato} {
+    ${v.b.cls}(${v.componente} ${v.campo}) { super(${v.campo}); }
+
+    public void ${v.acao}() {
+        ${v.campo}.${v.acao}();
+        System.out.println("${v.b.line}");
+    }
+}
+
+// uso
+${v.componente} base = new ${v.base}();
+${v.componente} decorado = new ${v.b.cls}(new ${v.a.cls}(base));
+decorado.${v.acao}();`;
+}
+
 /* ------------------------- vocabulário ------------------------- */
 
 const STRATEGY_VOCAB = [
@@ -1098,7 +1304,7 @@ const ADAPTER_VOCAB_G = [
   { target:'Logger2', method:'registrar', adapteeCls:'BibliotecaLogLegada', adapteeMethod:'gravarLog', note:'Log gravado' },
   { target:'ArmazenamentoNuvem', method:'salvar', adapteeCls:'SDKStorageExterno', adapteeMethod:'uploadArquivo', note:'Upload feito' },
   { target:'Autenticador', method:'autenticar', adapteeCls:'ProvedorOAuthAntigo', adapteeMethod:'validarToken', note:'Token validado' },
-  { target:'GeradorRelatorio', method:'gerar', adapteeCls:'MotorRelatorioLegado', adapteeMethod:'criarDocumento', note:'Documento criado' },
+  { target:'GeradorDeRelatorio', method:'gerar', adapteeCls:'MotorRelatorioLegado', adapteeMethod:'criarDocumento', note:'Documento criado' },
   { target:'Tradutor', method:'traduzir', adapteeCls:'ServicoTraducaoExterno', adapteeMethod:'processarTexto', note:'Texto traduzido' },
   { target:'PlayerMidia', method:'reproduzir', adapteeCls:'CodecAntigo', adapteeMethod:'decodificarEExibir', note:'Reproduzindo mídia' },
   { target:'SensorTemperatura', method:'medir', adapteeCls:'SensorFabricanteX', adapteeMethod:'lerValorBruto', note:'Medição bruta' },
@@ -1134,7 +1340,7 @@ const FACTORY_VOCAB_G = [
   { product:'Botao', creator:'InterfaceGrafica', factoryMethod:'criarBotao', creatorAction:'renderizar', a:{prodCls:'BotaoWindows', creatorCls:'InterfaceWindows', line:'Renderizando botão estilo Windows'}, b:{prodCls:'BotaoMac', creatorCls:'InterfaceMac', line:'Renderizando botão estilo Mac'} },
   { product:'Inimigo', creator:'CriadorDeInimigo', factoryMethod:'criarInimigo', creatorAction:'atacar', a:{prodCls:'Orc', creatorCls:'CriadorDeOrc', line:'Orc ataca com machado'}, b:{prodCls:'Goblin', creatorCls:'CriadorDeGoblin', line:'Goblin ataca com adaga'} },
   { product:'Conexao2', creator:'FabricaDeConexao', factoryMethod:'criarConexao', creatorAction:'conectar', a:{prodCls:'ConexaoMySQL', creatorCls:'FabricaMySQL', line:'Conectando ao MySQL'}, b:{prodCls:'ConexaoPostgres', creatorCls:'FabricaPostgres', line:'Conectando ao PostgreSQL'} },
-  { product:'Pizza', creator:'Pizzaria', factoryMethod:'criarPizza', creatorAction:'assar', a:{prodCls:'PizzaMarguerita', creatorCls:'PizzariaItaliana', line:'Assando pizza marguerita'}, b:{prodCls:'PizzaCalabresa', creatorCls:'PizzariaBrasileira', line:'Assando pizza calabresa'} },
+  { product:'Pizza2', creator:'Pizzaria', factoryMethod:'criarPizza', creatorAction:'assar', a:{prodCls:'PizzaMarguerita', creatorCls:'PizzariaItaliana', line:'Assando pizza marguerita'}, b:{prodCls:'PizzaCalabresa', creatorCls:'PizzariaBrasileira', line:'Assando pizza calabresa'} },
   { product:'RelatorioProd', creator:'GeradorDeRelatorio', factoryMethod:'criarRelatorio', creatorAction:'gerar', a:{prodCls:'RelatorioPDF', creatorCls:'GeradorPDF', line:'Gerando relatório em PDF'}, b:{prodCls:'RelatorioExcel', creatorCls:'GeradorExcel', line:'Gerando relatório em Excel'} },
   { product:'NotificacaoProd', creator:'CentralDeNotificacao', factoryMethod:'criarNotificacao', creatorAction:'enviar', a:{prodCls:'NotificacaoPush', creatorCls:'CentralPush', line:'Enviando notificação push'}, b:{prodCls:'NotificacaoEmailFM', creatorCls:'CentralEmail', line:'Enviando notificação por e-mail'} },
   { product:'Arma', creator:'Forja', factoryMethod:'criarArma', creatorAction:'empunhar', a:{prodCls:'Espada', creatorCls:'ForjaDeEspadas', line:'Empunhando uma espada'}, b:{prodCls:'Machado', creatorCls:'ForjaDeMachados', line:'Empunhando um machado'} },
@@ -1203,21 +1409,37 @@ const MVC_VOCAB_G = [
   { entity:'Ingresso2', field:'codigo', repo:'IngressoRepositorio', view:'IngressoView', controller:'IngressoController', validationMsg:'Código do ingresso é obrigatório' },
 ];
 
+const DECORATOR_VOCAB_G = [
+  { componente:'Bebida', acao:'preparar', base:'Cafe', baseLine:'Preparando café puro', decoratorAbstrato:'BebidaDecorator', campo:'bebida', a:{cls:'ComLeite', line:'+ leite'}, b:{cls:'ComChocolate', line:'+ chocolate'} },
+  { componente:'Sanduiche', acao:'montar', base:'PaoDeForma', baseLine:'Montando pão de forma', decoratorAbstrato:'SanduicheDecorator', campo:'sanduiche', a:{cls:'ComQueijo', line:'+ queijo'}, b:{cls:'ComPresunto', line:'+ presunto'} },
+  { componente:'Janela', acao:'renderizar', base:'JanelaBasica', baseLine:'Renderizando janela básica', decoratorAbstrato:'JanelaDecorator', campo:'janela', a:{cls:'ComTitulo', line:'+ barra de título'}, b:{cls:'ComBotoes', line:'+ botões de fechar/minimizar'} },
+  { componente:'Relatorio2', acao:'gerar', base:'RelatorioBasico', baseLine:'Gerando relatório básico', decoratorAbstrato:'RelatorioDecorator', campo:'relatorio', a:{cls:'ComCabecalho', line:'+ cabeçalho'}, b:{cls:'ComRodape', line:'+ rodapé'} },
+  { componente:'Pedido4', acao:'processar', base:'PedidoSimples', baseLine:'Processando pedido simples', decoratorAbstrato:'PedidoDecorator', campo:'pedido', a:{cls:'ComEmbrulho', line:'+ embrulho para presente'}, b:{cls:'ComSeguro', line:'+ seguro de entrega'} },
+  { componente:'Cafe2', acao:'servir', base:'EspressoBase', baseLine:'Servindo espresso', decoratorAbstrato:'CafeDecorator', campo:'cafe', a:{cls:'ComCanela', line:'+ canela'}, b:{cls:'ComChantilly', line:'+ chantilly'} },
+  { componente:'Personagem3', acao:'exibirStatus', base:'PersonagemBase', baseLine:'Status base do personagem', decoratorAbstrato:'PersonagemDecorator', campo:'personagem', a:{cls:'ComEscudo', line:'+ escudo mágico'}, b:{cls:'ComEspada', line:'+ espada encantada'} },
+  { componente:'Texto2', acao:'formatar', base:'TextoSimples', baseLine:'Formatando texto simples', decoratorAbstrato:'TextoDecorator', campo:'texto', a:{cls:'ComNegrito', line:'+ negrito'}, b:{cls:'ComItalico', line:'+ itálico'} },
+  { componente:'Carro2', acao:'montar', base:'CarroBase', baseLine:'Montando carro base', decoratorAbstrato:'CarroDecorator', campo:'carro', a:{cls:'ComArCondicionado', line:'+ ar-condicionado'}, b:{cls:'ComTetoSolar', line:'+ teto solar'} },
+  { componente:'Seguro2', acao:'calcular', base:'SeguroBasico', baseLine:'Calculando seguro básico', decoratorAbstrato:'SeguroDecorator', campo:'seguro', a:{cls:'ComAssistencia24h', line:'+ assistência 24h'}, b:{cls:'ComCarroReserva', line:'+ carro reserva'} },
+];
+
 /* ------------------- registro central de padrões ------------------- */
 
 const GAME_PATTERN_NAMES = {
   strategy:'Estratégia', adapter:'Adaptador', singleton:'Singleton',
-  'factory-method':'Método Fábrica', prototype:'Protótipo', state:'Estado', mvc:'MVC'
+  'factory-method':'Método Fábrica', prototype:'Protótipo', state:'Estado', mvc:'MVC',
+  decorator:'Decorador'
 };
 
 const GAME_GENERATORS = {
   strategy: genStrategy, adapter: genAdapterG, singleton: genSingletonG,
-  'factory-method': genFactoryG, prototype: genPrototypeG, state: genStateG, mvc: genMVCG
+  'factory-method': genFactoryG, prototype: genPrototypeG, state: genStateG, mvc: genMVCG,
+  decorator: genDecoratorG
 };
 
 const GAME_VOCAB = {
   strategy: STRATEGY_VOCAB, adapter: ADAPTER_VOCAB_G, singleton: SINGLETON_VOCAB_G,
-  'factory-method': FACTORY_VOCAB_G, prototype: PROTOTYPE_VOCAB_G, state: STATE_VOCAB_G, mvc: MVC_VOCAB_G
+  'factory-method': FACTORY_VOCAB_G, prototype: PROTOTYPE_VOCAB_G, state: STATE_VOCAB_G, mvc: MVC_VOCAB_G,
+  decorator: DECORATOR_VOCAB_G
 };
 
 const PATTERN_KEYS = Object.keys(GAME_GENERATORS);
@@ -1828,7 +2050,7 @@ function renderHome(){
     </div>
 
     <footer>
-      <span>CATÁLOGO GoF · 6 PADRÕES GoF + 1 ARQUITETURAL · 4 CATEGORIAS</span>
+      <span>CATÁLOGO GoF · 7 PADRÕES GoF + 1 ARQUITETURAL · 4 CATEGORIAS</span>
       <span>DESENHADO EM SVG/HTML</span>
     </footer>
   `;
